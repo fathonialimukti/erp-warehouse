@@ -1,0 +1,3 @@
+# Prettier resolves .prettierignore from the working directory; the repo-root
+# file covers lint-staged/CI. Keep the frozen scene snapshot safe here too.
+src/assets/object/scene/Warehouse_v1.tsx

@@ -1,8 +1,13 @@
-const glbModules = import.meta.glob("../assets/glb/*.glb", {
-  eager: true,
-  query: "?url",
-  import: "default",
-}) as Record<string, string>;
+// The dashboard warehouse map is the procedural scene now — keep the retired
+// combined Warehouses.glb out of the bundle.
+const glbModules = import.meta.glob(
+  ["../assets/glb/*.glb", "!../assets/glb/Warehouses.glb"],
+  {
+    eager: true,
+    query: "?url",
+    import: "default",
+  },
+) as Record<string, string>;
 
 function toAssetKey(path: string) {
   const filename = path.split("/").pop() ?? "";
