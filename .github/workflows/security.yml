@@ -18,9 +18,10 @@ permissions:
 jobs:
   sast:
     name: SAST (Static Analysis)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -42,7 +43,7 @@ jobs:
 
   audit:
     name: Dependency Audit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
