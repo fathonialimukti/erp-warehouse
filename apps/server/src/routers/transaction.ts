@@ -149,22 +149,34 @@ const putawayRouter = router({
           ? { putawayStatus: input.putawayStatus }
           : { NOT: { putawayStatus: "COMPLETED" } }),
         ...(input?.warehouseId ? { warehouseId: input.warehouseId } : {}),
-        ...(search
+      };
+
+      // `ReceivingTransaction` has no `reference` column, so the search OR can
+      // only carry that branch for the three models that define it.
+      const whereForType = (type: string): Record<string, unknown> =>
+        search
           ? {
+              ...whereBase,
               OR: [
-                {
-                  reference: { contains: search, mode: "insensitive" as const },
-                },
                 {
                   documentNumber: {
                     contains: search,
                     mode: "insensitive" as const,
                   },
                 },
+                ...(type === "RECEIVING"
+                  ? []
+                  : [
+                      {
+                        reference: {
+                          contains: search,
+                          mode: "insensitive" as const,
+                        },
+                      },
+                    ]),
               ],
             }
-          : {}),
-      };
+          : whereBase;
 
       const modelByType: Record<string, any> = {
         RECEIVING: ctx.db.receivingTransaction,
@@ -177,10 +189,9 @@ const putawayRouter = router({
         const model = modelByType[type];
         return model
           .findMany({
-            where: whereBase,
+            where: whereForType(type),
             select: {
               id: true,
-              reference: true,
               documentNumber: true,
               putawayStatus: true,
             },
@@ -189,7 +200,10 @@ const putawayRouter = router({
           .then((rows: any[]) =>
             rows.map((r: any) => ({
               id: r.id,
-              reference: r.reference ?? r.documentNumber ?? null,
+              // `reference` is not a column on ReceivingTransaction, so the
+              // shared select cannot ask for it; documentNumber is the display
+              // reference for every putaway type.
+              reference: r.documentNumber ?? null,
               putawayStatus: r.putawayStatus,
               transactionType: type,
             })),

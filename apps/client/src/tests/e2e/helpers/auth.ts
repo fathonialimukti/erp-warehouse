@@ -1,5 +1,9 @@
 import { Page, expect } from "@playwright/test";
 
+import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./test-config";
+
+export { ADMIN_EMAIL, ADMIN_PASSWORD, API_BASE_URL } from "./test-config";
+
 /**
  * Shared auth helper for Playwright E2E tests.
  * Logs in as admin and waits for the main layout to render.
@@ -17,10 +21,21 @@ import { Page, expect } from "@playwright/test";
  *    to two elements and throws in strict mode. Select the inputs by type.
  */
 export async function loginAsAdmin(page: Page): Promise<void> {
+  // The `setup` project writes an authenticated storage state, and every
+  // project except the explicit anonymous ones starts with that cookie. In
+  // that case the test's own `page.goto(target)` performs the navigation —
+  // bouncing through /dashboard here would double every test's API traffic.
+  const cookies = await page.context().cookies();
+  if (
+    cookies.some((cookie) => cookie.name === "access_token" && cookie.value)
+  ) {
+    return;
+  }
+
   await goToLogin(page);
   await openCredentialsForm(page);
-  await page.locator('input[type="email"]').first().fill("admin@aetherglo.com");
-  await page.locator('input[type="password"]').first().fill("password");
+  await page.locator('input[type="email"]').first().fill(ADMIN_EMAIL);
+  await page.locator('input[type="password"]').first().fill(ADMIN_PASSWORD);
   await page
     .getByRole("button", { name: /sign in/i })
     .first()
@@ -46,12 +61,26 @@ async function goToLogin(page: Page): Promise<void> {
 export async function openCredentialsForm(page: Page): Promise<void> {
   if (page.url() === "about:blank") await page.goto("/login");
   const emailInput = page.locator('input[type="email"]').first();
+
+  // The /login route is lazy: its app-shell chunk can take a while to render
+  // on a cold/loaded dev server, and until it does the input is not in the DOM
+  // at all (the router keeps the previous page during the transition).
+  await expect(emailInput).toBeAttached({ timeout: 60000 });
   if (await emailInput.isVisible()) return;
-  await page
-    .getByRole("button", { name: /continue with email/i })
-    .first()
-    .click({ timeout: 15000 });
-  await expect(emailInput).toBeVisible({ timeout: 15000 });
+
+  // The disclosure handler is attached on hydration, so a single click can
+  // land on the server-rendered button before React is listening. The
+  // Disclosure trigger also unmounts as the form expands, so the click can be
+  // reported as "element detached". Retry until the form is actually open.
+  await expect(async () => {
+    if (await emailInput.isVisible()) return;
+    await page
+      .getByRole("button", { name: /continue with email/i })
+      .first()
+      .click({ timeout: 2000, force: true })
+      .catch(() => undefined);
+    await expect(emailInput).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 20000 });
 }
 
 /** Same flow, arbitrary credentials (auth.spec.ts / smoke failure cases). */

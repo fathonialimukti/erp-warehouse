@@ -31,6 +31,7 @@
     "SMTP_PASS",
     "SMTP_FROM",
     "MAIL_FROM",
+    "CONTACT_NOTIFY_TO",
     "CI",
     "BASE_URL",
     "VITE_TRPC_URL"

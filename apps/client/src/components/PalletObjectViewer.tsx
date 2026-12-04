@@ -6,11 +6,13 @@ import {
   Html,
   OrbitControls,
 } from "@react-three/drei";
-import { CartonOnPallet } from "../assets/object/CartonOnPallet";
-import { SackOnPallet } from "../assets/object/SackOnPallet";
-import { CrateOnPallet } from "../assets/object/CrateOnPallet";
-import { DrumOnPallet } from "../assets/object/DrumOnPallet";
-import { IBCOnPallet } from "../assets/object/IBCOnPallet";
+import { MOUSE } from "three";
+import { useReducedMotion } from "framer-motion";
+import { CartonOnPallet } from "../assets/3d-asset/CartonOnPallet";
+import { SackOnPallet } from "../assets/3d-asset/SackOnPallet";
+import { CrateOnPallet } from "../assets/3d-asset/CrateOnPallet";
+import { DrumOnPallet } from "../assets/3d-asset/DrumOnPallet";
+import { IBCOnPallet } from "../assets/3d-asset/IBCOnPallet";
 
 export type PalletObjectId =
   | "CartonOnPallet"
@@ -125,6 +127,9 @@ function PalletObjectViewer({
     () => resolvePalletObjectId(objectId, packageName),
     [objectId, packageName],
   );
+  // A slowly rotating viewer is motion; reduced motion gets a still model and
+  // an on-demand frame loop instead of a permanently busy canvas.
+  const reduceMotion = useReducedMotion();
 
   return (
     <div
@@ -135,7 +140,12 @@ function PalletObjectViewer({
         palletNumber,
       })}
     >
-      <Canvas camera={{ position: [3, 2.2, 3.6], fov: 42 }} shadows>
+      <Canvas
+        camera={{ position: [3, 2.2, 3.6], fov: 42 }}
+        frameloop={reduceMotion ? "demand" : "always"}
+        shadows
+        onContextMenu={(e) => e.preventDefault()}
+      >
         <color attach="background" args={["#0c4a6e"]} />
         <ambientLight intensity={0.7} />
         <directionalLight position={[6, 9, 5]} intensity={1.15} castShadow />
@@ -149,7 +159,7 @@ function PalletObjectViewer({
           <group position={[0, -0.75, 0]}>
             <PalletObject objectId={resolved} />
           </group>
-          <Environment preset="warehouse" />
+          <Environment files="/hdri/empty_warehouse_01_1k.hdr" />
           <ContactShadows
             position={[0, -0.78, 0]}
             opacity={0.4}
@@ -158,14 +168,26 @@ function PalletObjectViewer({
             far={4}
           />
         </Suspense>
+        {/*
+         * Inspect-only controls: pan stays off so the pallet can never leave
+         * frame, and the right button orbits (instead of doing nothing, or
+         * panning on the default mapping). OrbitControls binds
+         * pointermove/pointerup on ownerDocument, so the hold survives the
+         * pointer leaving the canvas — no extra capture needed.
+         */}
         <OrbitControls
           makeDefault
-          autoRotate
+          autoRotate={!reduceMotion}
           autoRotateSpeed={0.7}
           enablePan={false}
           minDistance={2.2}
           maxDistance={7}
           target={[0, 0, 0]}
+          mouseButtons={{
+            LEFT: MOUSE.ROTATE,
+            MIDDLE: MOUSE.DOLLY,
+            RIGHT: MOUSE.ROTATE,
+          }}
         />
       </Canvas>
     </div>

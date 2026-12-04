@@ -21,12 +21,13 @@ import { prisma } from "./prisma.js";
  * assignments. The user confirms by clicking the highlighted location in the
  * 3D view.
  *
- * Storage location ID convention: `WH01/<TYPE>/<NNNN>`
- *   - TYPE is `FLOOR` or `RACK`
+ * Storage location ID convention: `WH01/RACK/0001`
+ *   - TYPE is `RACK` — racking is the only storage type in the current layout
+ *     (legacy `FLOOR` ids still parse for older datasets)
  *   - NNNN is a zero-padded sequence number
  */
 
-/** Parse a storage location ID `WH01/FLOOR/0001` into its components. */
+/** Parse a storage location ID `WH01/RACK/0001` into its components. */
 export function parseLocationId(
   locationId: string,
 ): { type: string; seq: number } | null {
@@ -173,7 +174,7 @@ export const putawayTools = {
     description:
       "Get all empty (unoccupied) storage locations in a warehouse that are available for putaway. " +
       "Returns each location's ID, 3D placeholder name (for highlighting in the 3D view), " +
-      "type (FLOOR/RACK), and sequence number (for proximity ordering). " +
+      "type (RACK), and sequence number (for proximity ordering). " +
       'Use this when the user asks "where can I put this pallet?" or "show me empty locations" ' +
       "or when you need the full list of candidate locations before gathering candidate facts.",
     inputSchema: z.object({

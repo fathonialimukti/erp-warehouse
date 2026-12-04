@@ -143,7 +143,7 @@ export async function runSeed(): Promise<void> {
 
     // 5. Execute month-by-month so inbound is drained by outbound within each
     //    month (WH01 fills with raw receipts, then ships them to the assembler).
-    const pool = new LocationPool(prisma);
+    const pool = new LocationPool();
     const ctx = {
       approver: userIds["supervisor@aetherglo.com"]!,
       operator: userIds["inbound@aetherglo.com"]!,

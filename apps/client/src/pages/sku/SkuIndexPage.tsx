@@ -232,7 +232,7 @@ function SkuIndexPage() {
               defaultMessage: "Loading SKU data...",
             })}
             ariaLabel="SKU table"
-            rowHeaderId="id"
+            rowHeaderId="code"
             onRowAction={(id) => navigate(`/skus/${id}`)}
             totalEntries={list.totalEntries}
             pageStart={list.pageStart}

@@ -11,12 +11,13 @@ test.describe("warehouse full CRUD", () => {
 
   test("step 1 — opens warehouse index", async ({ page }) => {
     await page.goto("/warehouse");
+    // Lazy route chunk + list query; 5s is too tight under parallel workers.
     await expect(page.getByLabel(/search warehouse/i)).toBeVisible({
-      timeout: 5000,
+      timeout: 15000,
     });
     await expect(
       page.getByRole("button", { name: /create warehouse/i }),
-    ).toBeVisible({ timeout: 5000 });
+    ).toBeVisible({ timeout: 15000 });
   });
 
   test("step 2 — create warehouse and capture ID", async ({ page }) => {

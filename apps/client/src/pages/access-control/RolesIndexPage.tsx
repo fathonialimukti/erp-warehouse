@@ -257,7 +257,10 @@ function RolesIndexPage() {
                 <Table.Header>
                   {table.getHeaderGroups().map((headerGroup) =>
                     headerGroup.headers.map((header) => (
-                      <Table.Column key={header.id}>
+                      <Table.Column
+                        key={header.id}
+                        isRowHeader={header.id === "name"}
+                      >
                         <span className="font-semibold">
                           {flexRender(
                             header.column.columnDef.header,

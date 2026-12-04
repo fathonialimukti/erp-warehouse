@@ -6,11 +6,6 @@ import {
   Spinner,
   Tabs,
   Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableHeader,
-  TableRow,
   SearchField,
   Select,
   Label,
@@ -644,109 +639,113 @@ function InventoryAgingPage() {
                   })}
                 </p>
               ) : (
-                <Table aria-label="Aging items table">
-                  <TableHeader>
-                    <TableColumn>
-                      {intl.formatMessage({
-                        id: "inventory_aging.list.header_sku",
-                        defaultMessage: "SKU",
-                      })}
-                    </TableColumn>
-                    <TableColumn>
-                      {intl.formatMessage({
-                        id: "inventory_aging.list.header_warehouse",
-                        defaultMessage: "Warehouse",
-                      })}
-                    </TableColumn>
-                    <TableColumn className="text-right">
-                      {intl.formatMessage({
-                        id: "inventory_aging.list.header_pallets",
-                        defaultMessage: "Pallets",
-                      })}
-                    </TableColumn>
-                    <TableColumn className="text-right">
-                      {intl.formatMessage({
-                        id: "inventory_aging.list.header_value",
-                        defaultMessage: "Tied-up Value",
-                      })}
-                    </TableColumn>
-                    <TableColumn>
-                      {intl.formatMessage({
-                        id: "inventory_aging.list.header_last_movement",
-                        defaultMessage: "Last Movement",
-                      })}
-                    </TableColumn>
-                    <TableColumn>
-                      {intl.formatMessage({
-                        id: "inventory_aging.list.header_category",
-                        defaultMessage: "Status",
-                      })}
-                    </TableColumn>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.map((row) => {
-                      const colors = AGING_COLOR_MAP[row.agingCategory];
-                      return (
-                        <TableRow key={row.id}>
-                          <TableCell>
-                            <div>
-                              <p className="text-sm font-medium text-foreground">
-                                {row.name}
-                              </p>
-                              <p className="text-xs text-muted">
-                                {row.code ?? row.id.slice(0, 8)}
-                              </p>
-                            </div>
-                          </TableCell>
-                          <TableCell>{row.warehouseName}</TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {row.palletCount}
-                          </TableCell>
-                          <TableCell className="text-right font-semibold tabular-nums">
-                            {formatIdr(row.totalValue)}
-                          </TableCell>
-                          <TableCell>
-                            {row.lastMovementDate ? (
-                              <div>
-                                <p className="text-sm text-foreground">
-                                  {new Date(
-                                    row.lastMovementDate,
-                                  ).toLocaleDateString("id-ID")}
-                                </p>
-                                {row.daysSinceMovement !== null && (
-                                  <p className="text-xs text-muted">
-                                    {intl.formatMessage(
-                                      {
-                                        id: "inventory_aging.days_ago",
-                                        defaultMessage: "{days} days ago",
-                                      },
-                                      { days: row.daysSinceMovement },
-                                    )}
+                <Table>
+                  <Table.ScrollContainer>
+                    <Table.Content aria-label="Aging items table">
+                      <Table.Header>
+                        <Table.Column isRowHeader>
+                          {intl.formatMessage({
+                            id: "inventory_aging.list.header_sku",
+                            defaultMessage: "SKU",
+                          })}
+                        </Table.Column>
+                        <Table.Column>
+                          {intl.formatMessage({
+                            id: "inventory_aging.list.header_warehouse",
+                            defaultMessage: "Warehouse",
+                          })}
+                        </Table.Column>
+                        <Table.Column className="text-right">
+                          {intl.formatMessage({
+                            id: "inventory_aging.list.header_pallets",
+                            defaultMessage: "Pallets",
+                          })}
+                        </Table.Column>
+                        <Table.Column className="text-right">
+                          {intl.formatMessage({
+                            id: "inventory_aging.list.header_value",
+                            defaultMessage: "Tied-up Value",
+                          })}
+                        </Table.Column>
+                        <Table.Column>
+                          {intl.formatMessage({
+                            id: "inventory_aging.list.header_last_movement",
+                            defaultMessage: "Last Movement",
+                          })}
+                        </Table.Column>
+                        <Table.Column>
+                          {intl.formatMessage({
+                            id: "inventory_aging.list.header_category",
+                            defaultMessage: "Status",
+                          })}
+                        </Table.Column>
+                      </Table.Header>
+                      <Table.Body>
+                        {rows.map((row) => {
+                          const colors = AGING_COLOR_MAP[row.agingCategory];
+                          return (
+                            <Table.Row key={row.id}>
+                              <Table.Cell>
+                                <div>
+                                  <p className="text-sm font-medium text-foreground">
+                                    {row.name}
                                   </p>
+                                  <p className="text-xs text-muted">
+                                    {row.code ?? row.id.slice(0, 8)}
+                                  </p>
+                                </div>
+                              </Table.Cell>
+                              <Table.Cell>{row.warehouseName}</Table.Cell>
+                              <Table.Cell className="text-right tabular-nums">
+                                {row.palletCount}
+                              </Table.Cell>
+                              <Table.Cell className="text-right font-semibold tabular-nums">
+                                {formatIdr(row.totalValue)}
+                              </Table.Cell>
+                              <Table.Cell>
+                                {row.lastMovementDate ? (
+                                  <div>
+                                    <p className="text-sm text-foreground">
+                                      {new Date(
+                                        row.lastMovementDate,
+                                      ).toLocaleDateString("id-ID")}
+                                    </p>
+                                    {row.daysSinceMovement !== null && (
+                                      <p className="text-xs text-muted">
+                                        {intl.formatMessage(
+                                          {
+                                            id: "inventory_aging.days_ago",
+                                            defaultMessage: "{days} days ago",
+                                          },
+                                          { days: row.daysSinceMovement },
+                                        )}
+                                      </p>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <span className="text-muted">—</span>
                                 )}
-                              </div>
-                            ) : (
-                              <span className="text-muted">—</span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <Chip
-                              size="sm"
-                              variant="soft"
-                              className={colors.bg}
-                            >
-                              <span className={colors.text}>
-                                {intl.formatMessage({
-                                  id: colors.label,
-                                  defaultMessage: row.agingCategory,
-                                })}
-                              </span>
-                            </Chip>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
+                              </Table.Cell>
+                              <Table.Cell>
+                                <Chip
+                                  size="sm"
+                                  variant="soft"
+                                  className={colors.bg}
+                                >
+                                  <span className={colors.text}>
+                                    {intl.formatMessage({
+                                      id: colors.label,
+                                      defaultMessage: row.agingCategory,
+                                    })}
+                                  </span>
+                                </Chip>
+                              </Table.Cell>
+                            </Table.Row>
+                          );
+                        })}
+                      </Table.Body>
+                    </Table.Content>
+                  </Table.ScrollContainer>
                 </Table>
               )}
             </Tabs.Panel>

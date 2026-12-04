@@ -17,7 +17,7 @@ jobs:
   e2e:
     name: E2E (Playwright)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
@@ -38,10 +38,11 @@ jobs:
       JWT_SECRET: e2e-test-secret-not-for-production
       DEMO_LOGIN_ENABLED: "true"
       NODE_ENV: test
-      # Playwright's webServer block only boots Vite on :10011, so the API has to
-      # already be listening on :10012 before the specs run. Exported at job
-      # level so the value reaches the Vite build (playwright.config.ts reads it
-      # from process.env and forwards it to the webServer env).
+      # Playwright's webServer block boots Vite on :10011 and reuses the API
+      # that this workflow starts externally on :10012 (`Start API` below), so
+      # the API has to already be listening before the specs run. Exported at
+      # job level so the value reaches the Vite build (playwright.config.ts
+      # reads it from process.env and forwards it to the webServer env).
       VITE_TRPC_URL: http://localhost:10012
 
     steps:
@@ -50,10 +51,16 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.0
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      # The Prisma client is git-ignored; `migrate deploy` does not generate it
+      # and the seeder imports it.
+      - name: Generate Prisma client
+        working-directory: apps/server
+        run: bunx prisma generate
 
       - name: Install Playwright browsers
         working-directory: apps/client

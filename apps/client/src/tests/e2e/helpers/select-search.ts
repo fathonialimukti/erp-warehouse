@@ -22,31 +22,33 @@ export async function selectSearchOption(
     .first();
   await trigger.click();
 
-  // Wait for the popover to appear
-  await page.waitForTimeout(1000);
+  // Scope to HeroUI's Select popover. The page also has a sidebar menu search
+  // (`aria-label="Search menu..."`), so a page-wide `input[aria-label*=
+  // "Search"]` locator could type into the wrong field and never populate the
+  // listbox. The popover is portalled to <body>.
+  const popover = page.locator('[data-slot="select-popover"]:visible').last();
+  await popover.waitFor({ state: "visible", timeout: 8000 });
 
-  // Type a search term to trigger the debounced query. SelectSearch inputs
-  // carry an aria-label starting with "Search" (their placeholder text).
+  // Type a search term to trigger the debounced query.
   const term = searchTerm || "a";
-  const searchInput = page
-    .locator('input[aria-label*="Search" i]:visible')
-    .last();
+  const searchInput = popover
+    .locator('input[data-slot="search-field-input"]')
+    .first();
   await searchInput.fill(term);
 
-  // Wait for results to load (debounce + network)
-  await page.waitForTimeout(2500);
+  // Pick the first option of this popover. Waiting on the option replaces the
+  // old fixed 2.5s sleep and absorbs debounce + network latency.
+  const option = popover.locator('[role="option"]').first();
+  await option.waitFor({ state: "visible", timeout: 10000 });
+  await option.click({ timeout: 8000 });
 
-  // Pick the first option of the open listbox.
-  const option = page
+  // HeroUI can keep the popover mounted through its close animation. Escape
+  // makes the dismissal deterministic before the caller targets another field.
+  await page.keyboard.press("Escape").catch(() => undefined);
+  await page
     .locator('[role="listbox"]:visible')
-    .last()
-    .locator('[role="option"]')
-    .first();
-  await option
-    .waitFor({ state: "visible", timeout: 8000 })
+    .first()
+    .waitFor({ state: "hidden", timeout: 5000 })
     .catch(() => undefined);
-  await option.click({ timeout: 8000 }).catch(() => undefined);
-
-  // Popover close animation
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(300);
 }

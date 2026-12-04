@@ -9,7 +9,7 @@ import { trpcClient } from "../lib/trpc";
 import {
   WarehousesScene as ProceduralWarehousesScene,
   type SceneWarehouse,
-} from "../assets/object/scene/warehouses_scene_v1";
+} from "../assets/3d-asset/warehouses_scene";
 
 interface AllocationInfo {
   warehouseId: string;
@@ -103,9 +103,18 @@ export function WarehousesScene({
         ],
       })}
     >
+      {/* Sheds are 24 x 60 on a 34 m pitch, and the scene is rotated 180°
+          so the dock faces look toward world -Z — the camera sits on that side
+          to keep the front-elevation view. */}
       <Canvas
-        camera={{ position: [-17, 17, 80], fov: 50 }}
+        camera={{ position: [27, 40, -94], fov: 50 }}
         style={{ width: "100%", height: "100%" }}
+        // The scene is static: render on interactions/state changes only.
+        // Software-WebGL CI runners stay responsive instead of pinning a core
+        // on frames that would be identical.
+        frameloop="demand"
+        // Right click opens the allocation modal — keep the native menu out.
+        onContextMenu={(e) => e.preventDefault()}
         shadows={false}
       >
         <ambientLight intensity={1.2} />
@@ -130,15 +139,15 @@ export function WarehousesScene({
             onOpenWarehouse={handleOpen}
             onInspectWarehouse={handleInspect}
           />
-          <Environment preset="city" />
+          <Environment files="/hdri/potsdamer_platz_1k.hdr" />
         </Suspense>
         <OrbitControls
           enablePan={false}
           minPolarAngle={MIN_POLAR_ANGLE}
           maxPolarAngle={MAX_POLAR_ANGLE}
-          minDistance={40}
-          maxDistance={180}
-          target={[0, 0, 8]}
+          minDistance={45}
+          maxDistance={210}
+          target={[0, 0, -4]}
         />
       </Canvas>
 

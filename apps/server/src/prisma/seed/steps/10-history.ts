@@ -868,7 +868,7 @@ const createHistoryHeader = async (
           `history: transfer needs ${doc.pallets} movable pallets of ${doc.skuCode} in ${doc.warehouseCode}, have ${pallets.length}`,
         );
       }
-      const targets = await pool.take(params.warehouseId, doc.pallets);
+      const targets = await pool.take(tx, params.warehouseId, doc.pallets);
       header = await tx.subinventoryTransfer.create({
         data: {
           ...shared,
@@ -1135,7 +1135,7 @@ const completePutaway = async (
     select: { id: true, palletId: true },
   });
   if (lines.length > 0) {
-    const locations = await pool.take(warehouseId, lines.length);
+    const locations = await pool.take(tx, warehouseId, lines.length);
     for (const [index, line] of lines.entries()) {
       await tx.putawayLine.update({
         where: { id: line.id },

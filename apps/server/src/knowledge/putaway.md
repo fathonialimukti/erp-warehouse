@@ -27,14 +27,13 @@ The parent inbound document's `putawayStatus` is derived from its PutawayLines:
 Storage locations are organized by warehouse, location type, and physical sequence. Location IDs encode all three:
 
 ```
-WH01/FLOOR/0001
+WH01/RACK/0001
 │    │     └── NNNN: zero-padded sequence number (physical ordering)
-│    └── TYPE: FLOOR or RACK
+│    └── TYPE: RACK — racking is the only storage type in the current layout
 └── WH01: warehouse code prefix
 ```
 
-- **FLOOR** locations are ground-level with no height or weight constraints. They suit heavy/bulk pallets and are directly reachable by forklift.
-- **RACK** locations are shelved and suit lighter, more compact units.
+- **RACK** locations are the only storage type in the current warehouse layout: every pallet, including heavy or bulk material, is stored on a rack slot.
 - The sequence number `NNNN` encodes physical ordering: **lower numbers are closer to the receiving dock**, higher numbers are farther away.
 - A location is **empty** when it has no pallet assigned to it AND its status is `ACTIVE`. Locations in `MAINTENANCE` or `FULL` status are never candidates for putaway.
 
@@ -44,16 +43,16 @@ When deciding where to put an unassigned pallet, apply these rules in priority o
 
 1. **Consolidate the same SKU.** Prefer a storage location that already holds a pallet of the same SKU. Co-locating all units of one SKU is the strongest signal — it makes picking and cycle counts more efficient. If several same-SKU locations exist, prefer the one nearest to receiving.
 2. **Fill nearest to receiving first.** Among otherwise-equal candidates, choose the empty location with the **lowest sequence number (`NNNN`)** — those locations are physically closest to the receiving dock and minimize forklift/operator travel. Move outward only as the nearest locations fill up.
-3. **Route by SKU type.** Keep the warehouse organized by zone:
+3. **Route by SKU type.** Keep each SKU type grouped in a consistent rack zone:
 
-| SKU Type             | Preferred Location Type | Reason                                                                                        |
-| -------------------- | ----------------------- | --------------------------------------------------------------------------------------------- |
-| `RAW_MATERIAL`       | `FLOOR`                 | Bulk, heavy inputs (e.g. Rice Paddy 25kg, Palm Oil Drum 20L) — easiest to access on the floor |
-| `PACKAGING_MATERIAL` | `FLOOR`                 | Bulk packaging components (e.g. PET Bottle 1L, PP Woven Sack)                                 |
-| `FINISHED_GOOD`      | `RACK`                  | Shelved finished products (e.g. Refined Cooking Oil 1L, Premium White Rice 5kg)               |
+| SKU Type             | Preferred Location Type | Reason                                                                          |
+| -------------------- | ----------------------- | ------------------------------------------------------------------------------- |
+| `RAW_MATERIAL`       | `RACK`                  | Bulk, heavy inputs (e.g. Rice Paddy 25kg, Palm Oil Drum 20L) on rack slots      |
+| `PACKAGING_MATERIAL` | `RACK`                  | Bulk packaging components (e.g. PET Bottle 1L, PP Woven Sack) on rack slots     |
+| `FINISHED_GOOD`      | `RACK`                  | Shelved finished products (e.g. Refined Cooking Oil 1L, Premium White Rice 5kg) |
 
-This is a preference, not a hard filter: a finished-good pallet may go on the floor if no rack space is available, and a raw/packaging material pallet may go on a rack if floor space is exhausted.
-4. **Keep heavy/bulk on the floor.** For heavy or bulky pallets, prefer `FLOOR` locations — ground level is easier for a forklift and has no height/weight limits. Use this as the tiebreaker between otherwise-equal candidates.
+This is a grouping preference, not a hard filter: every SKU type is stored on rack slots — the warehouse has no floor storage — so the table keeps each type in a consistent area rather than choosing between location types.
+4. **Rack slots only.** Every storage location is a `RACK` slot, so there is no floor/rack trade-off: heavy or bulky pallets are stored on rack slots like every other pallet. Use sequence proximity as the tiebreaker between otherwise-equal candidates.
 
 If the best candidate per these rules is unavailable (e.g. `MAINTENANCE` or `FULL`), choose the next best location that satisfies the remaining rules. Never recommend an unavailable location.
 
@@ -64,7 +63,7 @@ Putaway is a **recommend + confirm** flow: you never persist an assignment yours
 1. **Identify what needs putaway.** Find approved inbound transactions with `PENDING` or `PARTIAL` putaway status and list their unassigned pallets (putaway panel on the warehouse layout page).
 2. **Select a transaction, then a pallet.** Show which inbound transaction and which pallet is being placed so the user can follow along.
 3. **Apply the guidance rules.** Review the empty `ACTIVE` storage locations and apply the Putaway Guidance Rules above to rank them for the selected pallet.
-4. **Recommend a location.** Present the recommended location and explain the reason in plain language (e.g. "this SKU is already stored there", "closest empty floor slot to receiving"). Offer one or two sensible alternatives.
+4. **Recommend a location.** Present the recommended location and explain the reason in plain language (e.g. "this SKU is already stored there", "closest empty rack slot to receiving"). Offer one or two sensible alternatives.
 5. **Highlight and stage.** Highlight the recommended location in the 3D view and stage the assignment (pallet + chosen location) so it shows as a pending card.
 6. **User confirms, then save.** After the user confirms the staged assignments, persist them: the pallet moves to the location, its PutawayLine becomes `COMPLETED`, the document's `putawayStatus` syncs, and StockMovements are written once the document is fully complete.
 7. **Repeat** until the transaction's `putawayStatus` is `COMPLETED`.
@@ -97,7 +96,7 @@ Putaway is a **recommend + confirm** flow: you never persist an assignment yours
 
 ### storage_locations
 
-- `id` (TEXT, PK) — format: `WH01/<TYPE>/<NNNN>` (e.g. `WH01/FLOOR/0001`, `WH01/RACK/0062`)
+- `id` (TEXT, PK) — format: `WH01/<TYPE>/<NNNN>` (e.g. `WH01/RACK/0001`)
 - `warehouse_id` (TEXT, FK → warehouses.id)
 - `status` (ENUM: ACTIVE, MAINTENANCE, FULL)
 - A location is "empty" when it has no pallet assigned (`pallet` relation is null) and `status = ACTIVE`.

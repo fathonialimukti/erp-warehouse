@@ -11,10 +11,12 @@ import type { DbClient } from "../../../lib/prisma.js";
 export class LocationPool {
   private used = new Set<string>();
 
-  constructor(private db: DbClient) {}
-
-  async take(warehouseId: string, count: number): Promise<string[]> {
-    const rows = await this.db.storageLocation.findMany({
+  async take(
+    db: DbClient,
+    warehouseId: string,
+    count: number,
+  ): Promise<string[]> {
+    const rows = await db.storageLocation.findMany({
       where: {
         warehouseId,
         status: "ACTIVE",

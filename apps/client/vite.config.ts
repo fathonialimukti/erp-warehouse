@@ -28,8 +28,16 @@ const config = {
         }
       : undefined,
     watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
+      // 3. tell Vite to ignore watching `src-tauri` and generated test output.
+      // Playwright writes reports/artifacts into the project root while the
+      // dev server is running; letting Vite watch them triggers full page
+      // reloads mid-test (the root cause of reload/0-size R3F canvas flakes).
+      ignored: [
+        "**/src-tauri/**",
+        "**/test-results/**",
+        "**/blob-report/**",
+        "**/playwright-report/**",
+      ],
     },
     proxy: {
       "/trpc": {

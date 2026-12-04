@@ -12,6 +12,7 @@ const MIN_PITCH = -Math.PI / 2 + 0.05;
 
 export function SceneCameraControls() {
   const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const pressedKeysRef = useRef(new Set<string>());
   const rightMouseDownRef = useRef(false);
@@ -39,9 +40,12 @@ export function SceneCameraControls() {
       ) {
         e.preventDefault();
       }
+      // Demand-mode frames only run when invalidated; keyboard moves need one.
+      invalidate();
     };
     const onKeyUp = (e: KeyboardEvent) => {
       pressedKeysRef.current.delete(e.key.toLowerCase());
+      invalidate();
     };
 
     const onPointerDown = (e: MouseEvent) => {
@@ -104,6 +108,7 @@ export function SceneCameraControls() {
         .copy(camera.position)
         .add(cameraDir.current.multiplyScalar(10));
       controls.target.copy(lookTarget.current);
+      invalidate();
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -126,7 +131,7 @@ export function SceneCameraControls() {
         void document.exitPointerLock();
       }
     };
-  }, [gl]);
+  }, [gl, invalidate]);
 
   useFrame((state, delta) => {
     const controls = controlsRef.current;
@@ -176,6 +181,8 @@ export function SceneCameraControls() {
           .copy(state.camera.position)
           .add(cameraDir.current.multiplyScalar(10));
         controls.target.copy(lookTarget.current);
+        // Keep frames coming while a movement key is held (demand mode).
+        invalidate();
       }
     }
 

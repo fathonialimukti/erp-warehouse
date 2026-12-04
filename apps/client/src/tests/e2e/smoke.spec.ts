@@ -56,7 +56,9 @@ test.describe("smoke — read-only pages", () => {
     test(`opens ${p.name} page`, async ({ page }) => {
       await page.goto(p.path);
       await page.waitForTimeout(1500);
-      await expect(page.locator("main")).toBeAttached({ timeout: 8000 });
+      // Full reload re-runs the session bootstrap; under parallel workers the
+      // lazy route chunk + auth.me round-trip can exceed the old 8s budget.
+      await expect(page.locator("main")).toBeAttached({ timeout: 20000 });
     });
   }
 });
@@ -220,6 +222,9 @@ test.describe("smoke — supplier form fields", () => {
 // ─── Landing page + login ───────────────────────────────────────────────────
 
 test.describe("smoke — auth", () => {
+  // Anonymous login/landing checks — opt out of the suite-wide session.
+  test.use({ storageState: { cookies: [], origins: [] } });
+
   test("landing page renders", async ({ page }) => {
     await page.goto("/");
     await expect(

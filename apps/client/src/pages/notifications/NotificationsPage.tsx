@@ -560,20 +560,18 @@ function NotificationsPage() {
               <Table.ScrollContainer>
                 <Table.Content aria-label="Notifications">
                   <Table.Header>
-                    {table
-                      .getHeaderGroups()
-                      .map((hg) =>
-                        hg.headers.map((h) => (
-                          <Table.Column key={h.id}>
-                            {h.isPlaceholder
-                              ? null
-                              : flexRender(
-                                  h.column.columnDef.header,
-                                  h.getContext(),
-                                )}
-                          </Table.Column>
-                        )),
-                      )}
+                    {table.getHeaderGroups().map((hg) =>
+                      hg.headers.map((h) => (
+                        <Table.Column key={h.id} isRowHeader={h.id === "title"}>
+                          {h.isPlaceholder
+                            ? null
+                            : flexRender(
+                                h.column.columnDef.header,
+                                h.getContext(),
+                              )}
+                        </Table.Column>
+                      )),
+                    )}
                   </Table.Header>
                   <Table.Body>
                     {table.getRowModel().rows.map((row) => (

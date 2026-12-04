@@ -6,11 +6,6 @@ import {
   CardContent,
   Spinner,
   Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableHeader,
-  TableRow,
   TextArea,
 } from "@heroui/react";
 import {
@@ -248,31 +243,33 @@ export function AiAnalyticsPage() {
             )}
 
             {!showChart && columns.length > 0 && (
-              <Table
-                aria-label="AI Analytics result"
-                className="max-h-80 overflow-auto"
-              >
-                <TableHeader>
-                  {columns.map((col) => (
-                    <TableColumn
-                      key={col}
-                      className="text-xs uppercase tracking-wide"
-                    >
-                      {col}
-                    </TableColumn>
-                  ))}
-                </TableHeader>
-                <TableBody>
-                  {rows.map((row, i) => (
-                    <TableRow key={i}>
-                      {columns.map((col) => (
-                        <TableCell key={col} className="text-xs">
-                          {String(row[col] ?? "")}
-                        </TableCell>
+              <Table>
+                <Table.ScrollContainer className="max-h-80 overflow-auto">
+                  <Table.Content aria-label="AI Analytics result">
+                    <Table.Header>
+                      {columns.map((col, index) => (
+                        <Table.Column
+                          key={col}
+                          isRowHeader={index === 0}
+                          className="text-xs uppercase tracking-wide"
+                        >
+                          {col}
+                        </Table.Column>
                       ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
+                    </Table.Header>
+                    <Table.Body>
+                      {rows.map((row, i) => (
+                        <Table.Row key={i}>
+                          {columns.map((col) => (
+                            <Table.Cell key={col} className="text-xs">
+                              {String(row[col] ?? "")}
+                            </Table.Cell>
+                          ))}
+                        </Table.Row>
+                      ))}
+                    </Table.Body>
+                  </Table.Content>
+                </Table.ScrollContainer>
               </Table>
             )}
 

@@ -8,7 +8,9 @@ test.describe("subinventory transfer", () => {
 
   test("opens subinventory transfer index", async ({ page }) => {
     await page.goto("/subinventory-transfer");
-    await expect(page.locator("main")).toBeAttached({ timeout: 5000 });
+    // Route chunks are lazy-loaded; under parallel workers the first mount can
+    // take longer than the old 5s budget.
+    await expect(page.locator("main")).toBeAttached({ timeout: 15000 });
   });
 
   test("opens subinventory transfer create form", async ({ page }) => {

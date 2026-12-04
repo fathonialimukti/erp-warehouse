@@ -71,7 +71,7 @@ The backlog is the set of `PENDING` lines.
 
 - Report which SKUs make up the pending backlog (putaway and pick separately), by line count.
 - Surface patterns worth acting on: many pending lines of the same SKU (consolidation opportunity), or a single SKU dominating the backlog (possible supply or demand issue).
-- When relevant, tie SKU type (`RAW_MATERIAL`, `PACKAGING_MATERIAL`, `FINISHED_GOOD`) to the location types in play — e.g. raw/packaging material waiting for floor space, finished goods waiting for rack space.
+- When relevant, tie SKU type (`RAW_MATERIAL`, `PACKAGING_MATERIAL`, `FINISHED_GOOD`) to the rack zones in play — e.g. raw/packaging material or finished goods waiting for free rack space.
 
 ## Bottlenecks
 
@@ -79,7 +79,7 @@ Look for these recurring patterns and name them explicitly:
 
 - **Document blockage** — one transaction holds many pending lines; everything else is done. Recommend finishing that document first.
 - **Unassigned buildup** — many lines sit unassigned: the decision step is the bottleneck.
-- **Location pressure** — the warehouse or a zone (e.g. all `FLOOR` slots full or `MAINTENANCE`) is preventing assignment. Verify with `storage_locations.status` and the empty-location count before claiming space pressure.
+- **Location pressure** — the warehouse or a zone (e.g. all `RACK` slots full or `MAINTENANCE`) is preventing assignment. Verify with `storage_locations.status` and the empty-location count before claiming space pressure.
 - **Oldest-first violation** — pick lines not completing in reservation order suggests staging/confirmation issues.
 - **Warehouse imbalance** — one warehouse (of several) carries most pending lines.
 - **Slow completion** — lines complete but very late (large gap between `created_at` and `completed_at`).

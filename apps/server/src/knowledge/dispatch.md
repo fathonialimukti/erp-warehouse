@@ -29,7 +29,7 @@ When deciding which pallet to pick for an outbound item, apply these rules in pr
 1. **Consolidate the same SKU.** Prefer reserved pallets that are already co-located with other pallets of the same SKU. This concentrates picks in one zone, making dispatch more efficient and minimizing forklift travel.
 2. **Pick the oldest reserved first.** Prefer the reserved pallet with the **earliest `createdAt`**. Older inventory moves first, which respects shelf life and turnover order and prevents dead stock.
 3. **Prefer dock proximity.** Prefer pallets from storage locations nearest to the dispatch dock. Location IDs follow the format `WH01/<TYPE>/<NNNN>` — **lower sequence numbers (`NNNN`) are closer to the dispatch area** and take less travel time.
-4. **Prefer floor accessibility.** Prefer pallets in `FLOOR` locations: they are reachable directly by forklift, while rack picks may require additional equipment or time to reach.
+4. **Prefer rack accessibility.** Every pallet is stored on a `RACK` slot — there is no floor storage — so there is no floor/rack trade-off. Prefer the pallet whose rack slot is easiest to reach, which in practice is the lowest sequence number (rule 3).
 
 If the best pallet per these rules is not available (e.g. already picked or location on `MAINTENANCE`), choose the next best that satisfies the remaining rules. Never recommend a pallet that is not in a pickable state.
 
@@ -40,7 +40,7 @@ Dispatch is a **recommend + stage + confirm + save** flow: you never auto-persis
 1. **Identify unpicked pallets.** Find approved outbound transactions with `PENDING`/`PARTIAL` dispatch status and their reserved-but-unpicked pallets (dispatch panel on the warehouse layout page).
 2. **Select a transaction, then an item.** Show which outbound transaction and which line item is being picked so the user can follow along.
 3. **Apply the guidance rules.** Review the reserved pallets for the item and apply the Pick Guidance Rules above to rank them.
-4. **Recommend a pallet.** Present the recommended pallet and explain the reason in plain language (e.g. "oldest reserved pallet of this SKU", "closest floor location to the dock"). Offer one or two sensible alternatives.
+4. **Recommend a pallet.** Present the recommended pallet and explain the reason in plain language (e.g. "oldest reserved pallet of this SKU", "closest rack location to the dock"). Offer one or two sensible alternatives.
 5. **Highlight and stage.** Highlight the recommended pallet in the 3D view and stage the pick (outbound line item + pallet) so it shows as a pending card.
 6. **User confirms, then save.** After the user confirms the staged picks, persist them: pallets leave their locations, PickLines become `COMPLETED`, and stock movements are written once the document is fully picked.
 7. **Repeat** until all PickLines for the transaction are `COMPLETED`.

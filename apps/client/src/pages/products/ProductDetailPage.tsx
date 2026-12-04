@@ -366,7 +366,7 @@ function ProductDetailPage() {
               <Table.ScrollContainer>
                 <Table.Content>
                   <Table.Header>
-                    <Table.Column>
+                    <Table.Column isRowHeader>
                       {intl.formatMessage({
                         id: "product.detail.aging_header_warehouse",
                         defaultMessage: "Warehouse",

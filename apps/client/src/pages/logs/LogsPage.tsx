@@ -605,6 +605,7 @@ export function LogsPage() {
               id: "logs.table_aria",
               defaultMessage: "System logs",
             })}
+            rowHeaderId="message"
             onRowAction={(id) => {
               const row = list.query.data?.data.find(
                 (entry) => entry.id === id,

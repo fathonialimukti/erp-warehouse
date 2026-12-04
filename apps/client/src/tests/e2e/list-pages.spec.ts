@@ -93,16 +93,17 @@ test.describe("list pages — pagination regression", () => {
     // Capture the starting "X to Y" range.
     const before = (await summary.innerText()).trim();
 
-    // Click the "Next" pagination link (guarded: only if enabled).
-    const next = page.getByRole("link", { name: /next/i }).first();
-    if (!(await next.isDisabled().catch(() => true))) {
-      await next.click();
-      await page.waitForLoadState("load");
-      await page.waitForTimeout(800);
-      const after = (await summary.innerText()).trim();
-      // Range must change (page advanced) and not collapse back to page 1 start.
-      expect(after).not.toEqual(before);
-    }
+    // Click the "Next" pagination control (HeroUI renders it as a button).
+    // Assert it is present and enabled so a missing locator cannot turn this
+    // into a vacuous pass.
+    const next = page.getByRole("button", { name: /next/i }).first();
+    await expect(next).toBeEnabled({ timeout: 15000 });
+    await next.click();
+    await page.waitForLoadState("load");
+    await page.waitForTimeout(800);
+    const after = (await summary.innerText()).trim();
+    // Range must change (page advanced) and not collapse back to page 1 start.
+    expect(after).not.toEqual(before);
   });
 });
 

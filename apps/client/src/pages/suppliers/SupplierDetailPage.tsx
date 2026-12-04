@@ -293,7 +293,7 @@ function SupplierDetailPage() {
               <Table.ScrollContainer>
                 <Table.Content aria-label="Materials content">
                   <Table.Header>
-                    <Table.Column>
+                    <Table.Column isRowHeader>
                       {intl.formatMessage({
                         id: "supplier.detail.material_header_code",
                         defaultMessage: "Code",

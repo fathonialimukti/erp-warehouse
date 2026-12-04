@@ -96,7 +96,7 @@ const receivePallets = async (
   at: Date,
   operator: string,
 ): Promise<void> => {
-  const locations = await pool.take(warehouseId, count);
+  const locations = await pool.take(tx, warehouseId, count);
   for (let i = 0; i < count; i++) {
     const palletNumber = await getNextPalletNumber(tx, date);
     const pallet = await tx.pallet.create({
@@ -344,7 +344,7 @@ export async function runInternal(
               details: `${e.pallets} pallet(s) of ${e.skuCode}`,
             },
           });
-          const pallets = await pickPallets(db, warehouseId, skuId, e.pallets);
+          const pallets = await pickPallets(tx, warehouseId, skuId, e.pallets);
           await consumePallets(
             db,
             pool,
@@ -410,7 +410,7 @@ export async function runInternal(
               details: `${e.pallets} pallet(s) of ${e.skuCode}`,
             },
           });
-          const pallets = await pickPallets(db, warehouseId, skuId, e.pallets);
+          const pallets = await pickPallets(tx, warehouseId, skuId, e.pallets);
           await consumePallets(
             db,
             pool,
@@ -475,7 +475,7 @@ export async function runInternal(
               details: `${e.pallets} pallet(s) of ${e.skuCode}`,
             },
           });
-          const pallets = await pickPallets(db, warehouseId, skuId, e.pallets);
+          const pallets = await pickPallets(tx, warehouseId, skuId, e.pallets);
           await consumePallets(
             db,
             pool,
@@ -533,8 +533,8 @@ export async function runInternal(
             },
             select: { id: true },
           });
-          const pallets = await pickPallets(db, warehouseId, skuId, e.pallets);
-          const toLocations = await pool.take(toWarehouseId, e.pallets);
+          const pallets = await pickPallets(tx, warehouseId, skuId, e.pallets);
+          const toLocations = await pool.take(tx, toWarehouseId, e.pallets);
           for (let i = 0; i < pallets.length; i++) {
             const p = pallets[i]!;
             await tx.subinventoryTransferItem.create({

@@ -1,18 +1,18 @@
-import { Suspense, useMemo } from "react";
+import { Suspense, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { OrbitControls, useGLTF } from "@react-three/drei";
+import { Environment, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { useQuery } from "@tanstack/react-query";
-import { Instances, WH01 } from "../../assets/object/WH01";
-import { CartonOnPallet } from "../../assets/object/CartonOnPallet";
-import { CrateOnPallet } from "../../assets/object/CrateOnPallet";
-import { DrumOnPallet } from "../../assets/object/DrumOnPallet";
-import { IBCOnPallet } from "../../assets/object/IBCOnPallet";
-import { SackOnPallet } from "../../assets/object/SackOnPallet";
-import { BrickOnPallet } from "../../assets/object/BrickOnPallet";
+import { useReducedMotion } from "framer-motion";
+import { Model as WH01Model } from "../../assets/3d-asset/WH01";
+import { CartonOnPallet } from "../../assets/3d-asset/CartonOnPallet";
+import { CrateOnPallet } from "../../assets/3d-asset/CrateOnPallet";
+import { DrumOnPallet } from "../../assets/3d-asset/DrumOnPallet";
+import { IBCOnPallet } from "../../assets/3d-asset/IBCOnPallet";
+import { SackOnPallet } from "../../assets/3d-asset/SackOnPallet";
+import { BrickOnPallet } from "../../assets/3d-asset/BrickOnPallet";
 import { resolvePalletObjectId } from "../../components/PalletObjectViewer";
 import { trpcClient } from "../../lib/trpc";
-import wh01Url from "../../assets/glb/WH01.glb?url";
 
 /** BrickOnPallet takes flat positions instead of the transforms API — adapter for instanced groups. */
 function BrickOnPalletGroup({
@@ -74,7 +74,70 @@ function locationIdToPlaceholderName(locationId: string): string | null {
 
 const LANDING_SCALE = 1.2;
 
+type PlaceholderTransform = {
+  position: [number, number, number];
+  rotation: [number, number, number];
+};
+
+type PlaceholderMap = Map<string, PlaceholderTransform>;
+
+/**
+ * Collects every `*_placeholder.*` node under `root` into one map keyed by the
+ * canonical name (`pallet_placeholder.001`, ...). The root is traversed through
+ * world matrices because the procedural kit nests slots under rotated rack rows.
+ */
+function collectPlaceholderTransforms(root: THREE.Object3D): PlaceholderMap {
+  const map: PlaceholderMap = new Map();
+  const pos = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  const scale = new THREE.Vector3();
+  const euler = new THREE.Euler();
+  root.updateMatrixWorld(true);
+  root.traverse((obj) => {
+    const canonical = extractAnyPlaceholderName(obj.name);
+    if (!canonical || map.has(canonical)) return;
+    obj.matrixWorld.decompose(pos, quat, scale);
+    euler.setFromQuaternion(quat, "XYZ");
+    map.set(canonical, {
+      position: [pos.x, pos.y, pos.z],
+      rotation: [euler.x, euler.y, euler.z],
+    });
+  });
+  return map;
+}
+
+/**
+ * Procedural WH01 floor plan (24 x 60, design A). The group carries
+ * LANDING_SCALE, so the collected world matrices are already in hero space and
+ * the live pallets render as unscaled siblings of this group.
+ */
+function ProceduralWarehouse({
+  onPlaceholders,
+}: {
+  onPlaceholders: (map: PlaceholderMap) => void;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+
+  // Runs inside the Canvas, after the procedural rack slots have committed.
+  useLayoutEffect(() => {
+    const root = groupRef.current;
+    if (!root) return;
+    onPlaceholders(collectPlaceholderTransforms(root));
+  }, [onPlaceholders]);
+
+  return (
+    <group ref={groupRef} scale={[LANDING_SCALE, LANDING_SCALE, LANDING_SCALE]}>
+      {/* Emits the invisible `pallet_placeholder.NNN` nodes the DB rows map onto */}
+      <WH01Model rackPlaceholderNodes />
+    </group>
+  );
+}
+
 export function LandingHeroScene() {
+  // The hero's only animation is the slow orbit. Reduced motion keeps the
+  // same framing but renders on demand instead of pinning the frame loop.
+  const reduceMotion = useReducedMotion();
+
   // Fetch live WH01 data from the server (public endpoint, no auth required)
   const { data: sceneData } = useQuery({
     queryKey: ["landingScene"],
@@ -82,38 +145,9 @@ export function LandingHeroScene() {
     staleTime: 60_000,
   });
 
-  // Collect all placeholder transforms from the WH01 GLB model.
-  // Positions are pre-scaled by LANDING_SCALE so pallets can be rendered
-  // as siblings of the scaled warehouse group (not inside it), matching
-  // the warehouse layout page where only the model is scaled.
-  const { scene } = useGLTF(wh01Url) as any;
-  const placeholderMap = useMemo(() => {
-    const map = new Map<
-      string,
-      { position: [number, number, number]; rotation: [number, number, number] }
-    >();
-    if (!scene) return map;
-    const pos = new THREE.Vector3();
-    const quat = new THREE.Quaternion();
-    const scale = new THREE.Vector3();
-    const euler = new THREE.Euler();
-    scene.traverse((obj: THREE.Object3D) => {
-      const canonical = extractAnyPlaceholderName(obj.name);
-      if (!canonical || map.has(canonical)) return;
-      obj.updateWorldMatrix(true, false);
-      obj.matrixWorld.decompose(pos, quat, scale);
-      euler.setFromQuaternion(quat, "XYZ");
-      map.set(canonical, {
-        position: [
-          pos.x * LANDING_SCALE,
-          pos.y * LANDING_SCALE,
-          pos.z * LANDING_SCALE,
-        ],
-        rotation: [euler.x, euler.y, euler.z],
-      });
-    });
-    return map;
-  }, [scene]);
+  const [placeholderMap, setPlaceholderMap] = useState<PlaceholderMap>(
+    () => new Map(),
+  );
 
   // Build per-objectId groups of transforms for instanced rendering
   const palletGroups = useMemo(() => {
@@ -143,7 +177,8 @@ export function LandingHeroScene() {
 
   return (
     <Canvas
-      camera={{ position: [20, 14, 20], fov: 42 }}
+      camera={{ position: [22, 16, 22], fov: 45 }}
+      frameloop={reduceMotion ? "demand" : "always"}
       gl={{ antialias: true, alpha: true }}
       style={{ background: "transparent", width: "100%", height: "100%" }}
     >
@@ -155,11 +190,10 @@ export function LandingHeroScene() {
         color="#93c5fd"
       />
       <Suspense fallback={null}>
-        <group scale={[LANDING_SCALE, LANDING_SCALE, LANDING_SCALE]}>
-          <Instances>
-            <WH01 />
-          </Instances>
-        </group>
+        {/* Environment map for the metallic racking; the kit's own high-bay
+            point lights sit on top (WH01 mounts them by default). */}
+        <Environment files="/hdri/potsdamer_platz_1k.hdr" />
+        <ProceduralWarehouse onPlaceholders={setPlaceholderMap} />
         {/* Live pallets: one instanced-mesh per pallet type, as siblings of scaled group */}
         {palletGroups.map(([objectId, transforms]) => {
           const Component = OBJECT_COMPONENT_MAP[objectId] ?? CartonOnPallet;
@@ -167,7 +201,8 @@ export function LandingHeroScene() {
         })}
       </Suspense>
       <OrbitControls
-        autoRotate
+        target={[0, 1.5, 0]}
+        autoRotate={!reduceMotion}
         autoRotateSpeed={0.6}
         enableZoom={false}
         enablePan={false}

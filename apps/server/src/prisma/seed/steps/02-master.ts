@@ -1,5 +1,6 @@
 import type { DbClient } from "../../../lib/prisma.js";
 import { ensureWarehouses } from "../catalog/warehouse.js";
+import { WAREHOUSE_CAPACITY } from "../config.js";
 import { allSkuRows } from "../catalog/skus.js";
 import { SUPPLIERS, SKU_SUPPLIER } from "../catalog/partners.js";
 import { PO_UNIT_PRICE, PURCHASE_ORDERS } from "../catalog/history.js";
@@ -16,36 +17,35 @@ export interface MasterIds {
   supplier: Record<string, string>;
 }
 
-/** Storage-location plan per warehouse (RACK/FLOOR counts). */
-const LOCATION_PLAN: Record<string, { RACK: number; FLOOR: number }> = {
-  WH01: { RACK: 216, FLOOR: 48 },
-  WH02: { RACK: 0, FLOOR: 108 },
-  WH03: { RACK: 324, FLOOR: 0 },
-};
-
 /**
- * Idempotent: warehouses (address-only update), SKUs, suppliers, and — when the
- * warehouse has no locations yet — the default RACK/FLOOR location layout.
+ * Idempotent: warehouses (address + capacity refresh), SKUs, suppliers, and —
+ * when the warehouse has no locations yet — the default RACK location layout,
+ * one slot per `WAREHOUSE_CAPACITY` entry (the single source the 3D layout and
+ * the plan invariant test also read). Rack slots only: the current layouts for
+ * WH01/WH02/WH03 are 324/216/288 with no FLOOR rows.
+ *
  * Locations are NEVER deleted; this only creates the missing defaults so a
- * clean-DB seed works while preserving any user-edited location data.
+ * clean-DB seed works while preserving any user-edited location data. A database
+ * seeded before the rack-only plan therefore keeps its old FLOOR rows, and that
+ * is expected — adopting the current rack counts requires a destructive reset:
+ * `bun run db:seed` (migrate reset + seed). Refreshing an existing DB's
+ * locations is not done in place.
  */
 export async function seedMaster(db: DbClient): Promise<MasterIds> {
   const warehouse = await ensureWarehouses(db);
 
-  for (const [code, plan] of Object.entries(LOCATION_PLAN)) {
+  for (const [code, count] of Object.entries(WAREHOUSE_CAPACITY)) {
     const whId = warehouse[code];
     if (!whId) continue;
     const existing = await db.storageLocation.count({
       where: { warehouseId: whId },
     });
     if (existing > 0) continue; // locations already exist (user data) — keep them
-    const rows = (["RACK", "FLOOR"] as const).flatMap((type) =>
-      Array.from({ length: plan[type] }, (_, i) => ({
-        warehouseId: whId,
-        status: "ACTIVE" as const,
-        id: `${code}/${type}/${String(i + 1).padStart(4, "0")}`,
-      })),
-    );
+    const rows = Array.from({ length: count }, (_, i) => ({
+      warehouseId: whId,
+      status: "ACTIVE" as const,
+      id: `${code}/RACK/${String(i + 1).padStart(4, "0")}`,
+    }));
     if (rows.length > 0) {
       await db.storageLocation.createMany({ data: rows });
     }

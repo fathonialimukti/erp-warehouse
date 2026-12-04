@@ -31,6 +31,14 @@ export default async function globalTeardown() {
   try {
     await prisma.$connect();
 
+    // Delete the E2E project admins first: their cascades remove the
+    // transaction documents the specs created as them, unblocking the
+    // supplier/SKU/warehouse deletes below.
+    await attempt("e2e admin users", () =>
+      prisma.user.deleteMany({
+        where: { email: { startsWith: "e2e-admin-" } },
+      }),
+    );
     await attempt("pallets", () =>
       prisma.pallet.deleteMany({
         where: { palletNumber: { startsWith: "E2E-" } },

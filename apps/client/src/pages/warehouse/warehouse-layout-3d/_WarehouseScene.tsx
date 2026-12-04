@@ -10,31 +10,26 @@ import React from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Bounds, Grid, Html, KeyboardControls } from "@react-three/drei";
 import { useQuery } from "@tanstack/react-query";
+import { useReducedMotion } from "framer-motion";
 import * as THREE from "three";
 export type { PalletInteractionInfo };
-import { getGlbAssetUrl, type GlbAssetKey } from "../../../lib/glb-assets";
 import { trpcClient } from "../../../lib/trpc";
-import {
-  PalletInteractionInfo,
-  preloadWarehouseModels,
-  agingCategoryColor,
-} from "./_WarehouseModel";
+import { PalletInteractionInfo, agingCategoryColor } from "./_WarehouseModel";
 import { KeyboardHandler } from "./_KeyboardHandler";
 import { SceneCameraControls } from "./_SceneCameraControls";
 import { SceneGizmo } from "./_SceneGizmo";
 import { SceneLighting } from "./_SceneLighting";
-import { SackOnPallet } from "../../../assets/object/SackOnPallet";
-import { CartonOnPallet } from "../../../assets/object/CartonOnPallet";
-import { CrateOnPallet } from "../../../assets/object/CrateOnPallet";
-import { DrumOnPallet } from "../../../assets/object/DrumOnPallet";
-import { IBCOnPallet } from "../../../assets/object/IBCOnPallet";
-import { BrickOnPallet } from "../../../assets/object/BrickOnPallet";
+import { SackOnPallet } from "../../../assets/3d-asset/SackOnPallet";
+import { CartonOnPallet } from "../../../assets/3d-asset/CartonOnPallet";
+import { CrateOnPallet } from "../../../assets/3d-asset/CrateOnPallet";
+import { DrumOnPallet } from "../../../assets/3d-asset/DrumOnPallet";
+import { IBCOnPallet } from "../../../assets/3d-asset/IBCOnPallet";
+import { BrickOnPallet } from "../../../assets/3d-asset/BrickOnPallet";
 import { resolvePalletObjectId } from "../../../components/PalletObjectViewer";
 import {
   resolveWarehouseLayout,
-  preloadAllWarehouseLayouts,
   type WarehouseLayoutEntry,
-} from "../../../assets/object/warehouse-layout-registry";
+} from "../../../assets/3d-asset/warehouse-layout-registry";
 
 /**
  * Wraps a pallet component group and dims all its instanced mesh materials
@@ -118,16 +113,12 @@ const OBJECT_COMPONENT_MAP: Record<
   BrickOnPallet: BrickOnPalletGroup,
 };
 
-preloadWarehouseModels();
-preloadAllWarehouseLayouts();
-
 export type WarehouseSceneDiagnostics = {
   totalPalletPlaceholders: number;
   totalFloorPlaceholders: number;
   sourcePalletRows: number;
   renderedPallets: number;
   missingPlaceholderRows: number;
-  missingModelRows: number;
 };
 
 export type WarehousePerformanceStats = {
@@ -225,14 +216,13 @@ type RenderPlacementItem = {
   skuName: string | null;
   placeholderName: string;
   objectId: string;
-  assetKey: GlbAssetKey;
 };
 
 const normalizeName = (name: string) =>
   name.toLowerCase().replace(/[\s-]+/g, "_");
 
 /**
- * Extracts a canonical placeholder name from any GLB node name.
+ * Extracts a canonical placeholder name from any model node name.
  * Matches any `<prefix>_placeholder` pattern, e.g. pallet_placeholder001 → pallet_placeholder.001.
  * Returns null if the node name does not match the pattern.
  */
@@ -247,13 +237,13 @@ function extractAnyPlaceholderName(rawName: string): string | null {
  * Converts a storage location ID (DB) to its canonical placeholder name.
  *
  * DB IDs follow the format `WH01/<TYPE>/<NNNN>`, e.g. `WH01/FLOOR/0001` or `WH01/RACK/0062`.
- * GLB node names use `<type>_placeholder.<NNN>`, e.g. `floor_placeholder.001`.
+ * Model node names use `<type>_placeholder.<NNN>`, e.g. `floor_placeholder.001`.
  * Both are mapped to a canonical `<prefix>_placeholder.<NNN>` key.
  */
 function locationIdToPlaceholderName(locationId: string): string | null {
-  // First try the GLB node name format: `prefix_placeholder<number>`
-  const fromGLB = extractAnyPlaceholderName(locationId);
-  if (fromGLB) return fromGLB;
+  // First try the model node name format: `prefix_placeholder<number>`
+  const fromNodeName = extractAnyPlaceholderName(locationId);
+  if (fromNodeName) return fromNodeName;
 
   // Handle DB format: `WH01/FLOOR/0001` → `floor_placeholder.001`
   // Regex captures: warehouse prefix (ignored), type (floor/rack/etc.), zero-padded number
@@ -262,8 +252,8 @@ function locationIdToPlaceholderName(locationId: string): string | null {
 
   const rawType = dbMatch[1].toLowerCase(); // FLOOR → floor, RACK → rack
 
-  // Map DB type to GLB placeholder prefix.
-  // GLB models use `pallet_placeholder` for rack positions (there is no `rack_placeholder` in any model).
+  // Map DB type to placeholder prefix.
+  // The models use `pallet_placeholder` for rack positions (there is no `rack_placeholder`).
   const TYPE_TO_PLACEHOLDER: Record<string, string> = {
     rack: "pallet",
     floor: "floor",
@@ -291,7 +281,7 @@ function objectToTransform(object3d: THREE.Object3D): PlaceholderTransform {
   };
 }
 
-/** Traverses the GLB scene once and collects ALL `*_placeholder.*` nodes into a single map. */
+/** Traverses the model scene once and collects ALL `*_placeholder.*` nodes into a single map. */
 function collectAllPlaceholders(root: THREE.Object3D): PlaceholderMap {
   const map: PlaceholderMap = new Map();
   root.updateMatrixWorld(true);
@@ -306,22 +296,6 @@ function collectAllPlaceholders(root: THREE.Object3D): PlaceholderMap {
   return map;
 }
 
-const FALLBACK_ASSET_KEY: GlbAssetKey = "carton_on_pallet";
-
-/** Convert PascalCase objectId (e.g. 'CartonOnPallet') to snake_case GLB key (e.g. 'carton_on_pallet'). */
-function objectIdToAssetKey(objectId: string): string {
-  return objectId.replace(
-    /([A-Z])/g,
-    (_, c, i) => (i > 0 ? "_" : "") + c.toLowerCase(),
-  );
-}
-
-function resolveAssetKey(objectId: string | null | undefined): GlbAssetKey {
-  if (!objectId) return FALLBACK_ASSET_KEY;
-  const key = objectIdToAssetKey(objectId);
-  return getGlbAssetUrl(key) ? (key as GlbAssetKey) : FALLBACK_ASSET_KEY;
-}
-
 function WarehouseLayoutScene({
   onPlaceholderMaps,
   layout,
@@ -330,14 +304,14 @@ function WarehouseLayoutScene({
   layout: WarehouseLayoutEntry;
 }) {
   const groupRef = useRef<THREE.Group>(null);
-  const { Instances, Model, url } = layout;
+  const { Model, objectId } = layout;
 
   // Re-collect whenever the layout identity changes. WarehouseContent renders
   // the WH01 fallback layout while the scene query loads, so the first collect
   // may capture WH01 transforms. Without `layout` in deps the stale map was
   // kept after swapping to the real WH02/WH03 layout — pallets rendered at
   // WH01 coordinates on first open (and looked "fixed" on revisit only because
-  // cached scene data + cached GLB made the real layout commit first).
+  // cached scene data made the real layout commit first).
   useEffect(() => {
     // Drop the previous layout's map immediately so pallets never render one
     // frame at stale coordinates while the new layout mounts.
@@ -345,13 +319,13 @@ function WarehouseLayoutScene({
 
     let cancelled = false;
     let attempts = 0;
-    // Generous budget: covers cold GLB fetch + Suspense commit + Merged flush.
+    // Generous budget: covers the first Suspense commit of the model subtree.
     const maxAttempts = 180;
 
     const collect = () => {
       if (cancelled) return;
       if (!groupRef.current) {
-        // Still suspended (GLB resolving) — keep polling instead of bailing.
+        // Model subtree not committed yet — keep polling instead of bailing.
         if (attempts++ < maxAttempts) requestAnimationFrame(collect);
         return;
       }
@@ -378,14 +352,14 @@ function WarehouseLayoutScene({
 
   return (
     <group
-      key={url}
+      key={objectId}
       ref={groupRef}
       position={[0, 0, 0]}
       scale={[1.2, 1.2, 1.2]}
     >
-      <Instances url={url}>
-        <Model />
-      </Instances>
+      {/* Procedural 24 x 60 floor plan; emits the named rack placeholder nodes
+          the location → slot mapping below depends on. */}
+      <Model rackPlaceholderNodes />
     </group>
   );
 }
@@ -929,23 +903,16 @@ function WarehouseContent({
             objectId,
             palletTypeName: row.pallet.sku?.name ?? null,
             skuName: row.pallet.sku?.sku?.name ?? null,
-            assetKey: resolveAssetKey(objectId),
           },
         ];
       });
   }, [sourceRows]);
 
   const resolvedPalletInstances = useMemo(() => {
-    return placementItems.map((item) => {
-      const placeholder = placeholderMaps.get(item.placeholderName);
-      const modelUrl =
-        getGlbAssetUrl(item.assetKey) ?? getGlbAssetUrl(FALLBACK_ASSET_KEY);
-      return {
-        ...item,
-        placeholder,
-        modelUrl,
-      };
-    });
+    return placementItems.map((item) => ({
+      ...item,
+      placeholder: placeholderMaps.get(item.placeholderName),
+    }));
   }, [placementItems, placeholderMaps]);
 
   const diagnostics = useMemo<WarehouseSceneDiagnostics>(
@@ -958,13 +925,11 @@ function WarehouseContent({
       ).length,
       sourcePalletRows: placementItems.length,
       renderedPallets: resolvedPalletInstances.filter(
-        (item) => item.placeholder && Boolean(item.modelUrl),
+        (item) => item.placeholder,
       ).length,
       missingPlaceholderRows: resolvedPalletInstances.filter(
         (item) => !item.placeholder,
       ).length,
-      missingModelRows: resolvedPalletInstances.filter((item) => !item.modelUrl)
-        .length,
     }),
     [placeholderMaps, placementItems, resolvedPalletInstances],
   );
@@ -1210,7 +1175,6 @@ function WarehouseContent({
                       inboundTransactionId: item.inboundTransactionId,
                       palletTypeName: item.palletTypeName,
                       skuName: item.skuName,
-                      assetKey: item.assetKey,
                       point,
                       screenX,
                       screenY,
@@ -1231,7 +1195,6 @@ function WarehouseContent({
                       inboundTransactionId: item.inboundTransactionId,
                       palletTypeName: item.palletTypeName,
                       skuName: item.skuName,
-                      assetKey: item.assetKey,
                       point,
                       screenX,
                       screenY,
@@ -1424,6 +1387,11 @@ export function WarehouseScene({
   agingMode,
   onAgingMapChange,
 }: WarehouseSceneProps) {
+  // The placeholder pulse is a continuous animation. Users who prefer reduced
+  // motion get a static scene instead — render on demand, so the main thread
+  // stays free (also what makes software-WebGL E2E runs deterministic).
+  const reduceMotion = useReducedMotion();
+
   return (
     <div
       style={{
@@ -1434,6 +1402,7 @@ export function WarehouseScene({
       <KeyboardControls map={SCENE_KEY_MAP}>
         <Canvas
           camera={{ position: [15, 10, 15], fov: 50 }}
+          frameloop={reduceMotion ? "demand" : "always"}
           shadows={false}
           gl={{
             antialias: false,

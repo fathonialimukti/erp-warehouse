@@ -16,10 +16,6 @@ yarn.lock
 **/.turbo/
 coverage/
 
-# Frozen procedural scene snapshot: released v1 must stay byte-identical, so
-# never let prettier / lint-staged rewrite it.
-apps/client/src/assets/object/scene/Warehouse_v1.tsx
-
 # Agent / tooling definitions (vendored, formatted by their own tooling)
 .agents/
 .opencode/

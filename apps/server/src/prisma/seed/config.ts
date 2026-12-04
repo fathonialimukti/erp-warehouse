@@ -6,9 +6,9 @@ export const CAMPUS = {
 };
 
 export const WAREHOUSE_CAPACITY: Record<string, number> = {
-  WH01: 264, // Raw Material Hub
-  WH02: 108, // Production Buffer (returns/quality/e-waste)
-  WH03: 324, // Finished Goods DC
+  WH01: 324, // Raw Material Hub (rack slots)
+  WH02: 216, // Production Buffer (returns/quality/e-waste)
+  WH03: 288, // Finished Goods DC
 };
 
 export const SEED_KEYS = {

@@ -119,7 +119,7 @@ export async function runReceiving(
           select: { id: true },
         });
 
-        const locations = await pool.take(warehouseId, e.pallets);
+        const locations = await pool.take(tx, warehouseId, e.pallets);
         for (let i = 0; i < e.pallets; i++) {
           const palletNumber = await getNextPalletNumber(tx, date);
           const pallet = await tx.pallet.create({

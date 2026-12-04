@@ -1,19 +1,39 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import * as THREE from "three";
 import { Html } from "@react-three/drei";
-import { Warehouse } from "./Warehouse_v1";
+import { useThree } from "@react-three/fiber";
+import { useIntl } from "react-intl";
+import { Warehouse } from "./Warehouse";
+import {
+  BACK_PERSONNEL_X,
+  DOCK_CENTERS,
+  DOCK_WIDTH,
+  FRONT_PERSONNEL_X,
+} from "./wh-shared-asset/docks";
 
 // ---------------------------------------------------------------------------
-// Industrial warehouse scene — three portal-frame sheds in a row, each on its
-// own heavy-duty concrete yard, dressed as a working distribution park:
+// warehouses_scene — released 24 x 60 three-shed scene. Three portal-frame
+// sheds in a row, each on its own heavy-duty concrete yard, dressed as a
+// working distribution park:
 //   · asphalt truck court with painted dock-approach lanes + concrete strip
 //     beside the docks (Mecalux: a concrete strip is laid next to the asphalt)
 //   · forklifts kept to the sides so the front elevation of all 3 sheds reads
 //   · palletised loads by the personnel doors, shipping containers on the sides
 //   · yard light masts and a perimeter palisade fence
-// Footprint per shed: 20 m (X) x 50 m (Z); yard adds a uniform `gap` (5 m)
-// on every side -> 30 m x 60 m of paving. Docks face +Z (door centres
-// x = -5, 1, 7). Reuses the released `Warehouse_v1`.
+// Footprint per shed: 24 m (X) x 60 m (Z) — the same standard as WH01/02/03;
+// the yard adds a uniform `gap` (5 m) on every side -> 34 m x 70 m of paving.
+// Docks face +Z in the shed's local space. The whole scene is rotated 180°
+// below so those dock faces point to world -Z — the same orientation as the
+// interior WH01/02/03 plans. Door X values are negated locally so the world
+// positions still match the interior schedule (three 4.6 m gates + personnel).
+// Reuses `Warehouse`, driven by its width/depth and door-schedule props.
 // References:
 //   - interlakemecalux.com "Warehouse docking areas" (concrete strip by docks,
 //     dock height ~1.2 m, approach apron, container stands)
@@ -21,11 +41,20 @@ import { Warehouse } from "./Warehouse_v1";
 //   - vishwakalpa.com "Industrial Warehouse Planning" (bay doors, forklifts)
 // ---------------------------------------------------------------------------
 
-// Dock (roller) door centres in a shed's local X, matching Warehouse_v1.
-const DOOR_CENTERS = [-5, 1, 7];
-const SHED_X = [-30, 0, 30]; // world X of each shed centre
+// Standard shed footprint shared with the WH01/02/03 floor-plan models.
+const SHED_W = 24;
+const SHED_D = 60;
 
-/** A DB warehouse mapped onto a shed by `objectId` (WH01 / WH02 / WH03). */
+// World X of each shed centre: 24 m shed + 2 x 5 m yard gap = 34 m pitch.
+const SHED_X = [-34, 0, 34];
+
+// The scene is rotated 180° at the root, so local X is negated to keep the
+// doors at the same world-X positions as the interior floor plans.
+const SHED_DOCK_CENTERS = DOCK_CENTERS.map((x) => -x);
+const SHED_FRONT_PERSONNEL_X = -FRONT_PERSONNEL_X;
+const SHED_BACK_PERSONNEL_X = -BACK_PERSONNEL_X;
+
+/** A warehouse shown in the ERP dashboard scene. */
 export interface SceneWarehouse {
   id: string;
   objectId: string | null;
@@ -33,13 +62,13 @@ export interface SceneWarehouse {
 }
 
 export interface WarehousesSceneProps {
-  /** Uniform paving gap around each 20 x 50 m shed (m). */
+  /** Uniform paving gap around each 24 x 60 m shed (m). */
   gap?: number;
-  /** DB warehouses; a shed with no match renders but stays non-interactive. */
+  /** Warehouses to show, up to three (one per shed). */
   warehouses?: SceneWarehouse[];
-  /** Left click on a mapped shed — receives the matched DB warehouse. */
+  /** Left-click a shed. */
   onOpenWarehouse?: (warehouse: SceneWarehouse) => void;
-  /** Right click on a mapped shed — receives the matched DB warehouse. */
+  /** Right-click a shed. */
   onInspectWarehouse?: (warehouse: SceneWarehouse) => void;
 }
 
@@ -290,17 +319,25 @@ type SceneMats = ReturnType<typeof useSceneMaterials>;
 // --- yard (per shed) --------------------------------------------------------
 function Yard({
   gap,
+  width,
+  depth,
+  doorCenters,
+  doorWidth,
   mats,
   hatch,
 }: {
   gap: number;
+  width: number;
+  depth: number;
+  doorCenters: number[];
+  doorWidth: number;
   mats: SceneMats;
   hatch: THREE.Texture;
 }) {
   const concrete = useConcreteTexture();
-  const yardW = 20 + gap * 2;
-  const yardD = 50 + gap * 2;
-  const halfD = 25;
+  const yardW = width + gap * 2;
+  const yardD = depth + gap * 2;
+  const halfD = depth / 2;
   const apronDepth = gap;
 
   const paving = useMemo(() => {
@@ -366,21 +403,21 @@ function Yard({
         <boxGeometry args={[yardW, 0.02, apronDepth]} />
       </mesh>
       <Boxes transforms={joints} material={mats.jointMat} castShadow={false} />
-      {DOOR_CENTERS.map((cx) => (
+      {doorCenters.map((cx) => (
         <group key={`dock-${cx}`}>
           <mesh
             position={[cx, 0.023, halfD + apronDepth / 2]}
             rotation={[-Math.PI / 2, 0, 0]}
             material={mats.wearMat}
           >
-            <planeGeometry args={[2.6, apronDepth]} />
+            <planeGeometry args={[doorWidth, apronDepth]} />
           </mesh>
           <mesh
             position={[cx, 0.024, halfD + apronDepth * 0.5]}
             rotation={[-Math.PI / 2, 0, 0]}
             material={hatchMat}
           >
-            <planeGeometry args={[4.4, apronDepth * 0.8]} />
+            <planeGeometry args={[doorWidth + 1.0, apronDepth * 0.8]} />
           </mesh>
         </group>
       ))}
@@ -515,73 +552,97 @@ function Fence({
   );
 }
 
-// --- the scene --------------------------------------------------------------
-type ShedDef = { x: number; objectId: string; name: string; desc: string };
-
-const SHEDS: ShedDef[] = [
-  {
-    x: SHED_X[0],
-    objectId: "WH01",
-    name: "WAREHOUSE 01",
-    desc: "LOGISTICS · BAY A",
-  },
-  {
-    x: SHED_X[1],
-    objectId: "WH02",
-    name: "WAREHOUSE 02",
-    desc: "COLD STORE · BAY B",
-  },
-  {
-    x: SHED_X[2],
-    objectId: "WH03",
-    name: "WAREHOUSE 03",
-    desc: "DISTRIBUTION · BAY C",
-  },
-];
-
 // Hover tint — same white / 0.1 emissive look the retired GLB renderer used.
 const HOVER_EMISSIVE = new THREE.Color("#ffffff");
 const HOVER_EMISSIVE_INTENSITY = 0.1;
+// Debounce leaving a shed: child-mesh boundaries fire pointerout/over in pairs.
+const HOVER_OUT_GRACE_MS = 120;
 
-/** Shed wrapper: yard + building, hover tint + tooltip + click wiring. */
+// Across the whole shed (yard included) so hovering anywhere works.
+type ShedMaterialSnapshot = {
+  emissive: THREE.Color;
+  intensity: number;
+};
+
 function Shed({
-  shed,
   warehouse,
+  name,
+  position,
+  gap,
   mats,
   hatch,
-  gap,
   onOpen,
   onInspect,
+  onHoverChange,
 }: {
-  shed: ShedDef;
   warehouse?: SceneWarehouse;
+  name: string;
+  position: Vec3;
+  gap: number;
   mats: SceneMats;
   hatch: THREE.Texture;
-  gap: number;
   onOpen?: (warehouse: SceneWarehouse) => void;
   onInspect?: (warehouse: SceneWarehouse) => void;
+  /** Scene-level cursor coordination (see `hoveredShedKeys`). */
+  onHoverChange?: (shedKey: string, hovered: boolean) => void;
 }) {
+  const intl = useIntl();
+  const invalidate = useThree((state) => state.invalidate);
   const [hovered, setHovered] = useState(false);
-  const highlighted = useRef(false);
+  const interactive = Boolean(warehouse);
+
+  // The cursor belongs to the scene, not to one shed: a delayed hover-out on
+  // the shed the pointer just left must not clear the cursor while the pointer
+  // is already over another shed. Filter by shed key at the scene level.
+  const shedKey = warehouse?.id ?? name;
+  const hoveredRef = useRef(false);
+  const setShedHovered = (value: boolean) => {
+    if (hoveredRef.current === value) return;
+    hoveredRef.current = value;
+    setHovered(value);
+    onHoverChange?.(shedKey, value);
+  };
+
+  // R3F fires pointerout/over while the pointer crosses child meshes inside the
+  // same shed (wall → roof → door …), so leaving is debounced: hover clears
+  // only after the pointer stays off the shed for HOVER_OUT_GRACE_MS.
+  const hoverOutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearHoverOutTimer = () => {
+    if (hoverOutTimer.current !== null) {
+      clearTimeout(hoverOutTimer.current);
+      hoverOutTimer.current = null;
+    }
+  };
+
   // Ref wraps ONLY <Warehouse>, so shared yard materials never glow.
   const buildingRef = useRef<THREE.Group>(null);
-  const originals =
-    useRef<
-      Map<
-        THREE.MeshStandardMaterial,
-        { emissive: THREE.Color; intensity: number }
-      >
-    >(null);
+  const highlighted = useRef(false);
+  const originals = useRef<Map<
+    THREE.MeshStandardMaterial,
+    ShedMaterialSnapshot
+  > | null>(null);
+
+  // Never leave a pending out-timer (or a stuck cursor) behind on unmount.
+  useEffect(
+    () => () => {
+      if (hoverOutTimer.current !== null) {
+        clearTimeout(hoverOutTimer.current);
+        hoverOutTimer.current = null;
+      }
+      if (hoveredRef.current) {
+        hoveredRef.current = false;
+        onHoverChange?.(shedKey, false);
+      }
+    },
+    [onHoverChange, shedKey],
+  );
 
   const setHighlight = (on: boolean) => {
     if (highlighted.current === on) return;
     if (!originals.current) {
       const root = buildingRef.current;
       if (!root) return;
-      const map = new Map<
-        THREE.MeshStandardMaterial,
-        { emissive: THREE.Color; intensity: number }
-      >();
+      const map = new Map<THREE.MeshStandardMaterial, ShedMaterialSnapshot>();
       root.traverse((obj) => {
         if (!(obj instanceof THREE.Mesh)) return;
         const list = Array.isArray(obj.material)
@@ -591,16 +652,16 @@ function Shed({
           if (!(m instanceof THREE.MeshStandardMaterial)) continue;
           // keep lamps glowing and glass clear
           if (m.transparent || m.emissive.getHex() !== 0) continue;
-          if (!map.has(m))
+          if (!map.has(m)) {
             map.set(m, {
               emissive: m.emissive.clone(),
               intensity: m.emissiveIntensity,
             });
+          }
         }
       });
       originals.current = map;
     }
-    if (!originals.current) return;
     for (const [m, original] of originals.current) {
       if (on) {
         m.emissive.copy(HOVER_EMISSIVE);
@@ -613,77 +674,106 @@ function Shed({
     highlighted.current = on;
   };
 
-  return (
-    <group position={[shed.x, 0, 0]} name={shed.name}>
-      <Yard gap={gap} mats={mats} hatch={hatch} />
-      {/* Events on the building wrapper only — the yard stays inert. */}
-      <group
-        ref={buildingRef}
-        onPointerOver={(e) => {
-          if (!warehouse) return;
-          e.stopPropagation();
-          setHovered(true);
-          setHighlight(true);
-        }}
-        onPointerOut={(e) => {
-          e.stopPropagation();
-          setHovered(false);
-          setHighlight(false);
-        }}
-        onClick={(e) => {
-          if (!warehouse) return;
-          e.stopPropagation();
-          onOpen?.(warehouse);
-        }}
-        onContextMenu={(e) => {
-          if (!warehouse) return;
-          e.stopPropagation();
-          onInspect?.(warehouse);
-        }}
-      >
-        <Warehouse name={shed.name} desc={shed.desc} />
+  // Tooltip, tint and cursor all follow the one delayed `hovered` state. The
+  // tint is a material change on an already-drawn frame, so a demand-mode
+  // canvas needs an explicit repaint — it must not depend on the tooltip
+  // mounting to trigger one.
+  useLayoutEffect(() => {
+    setHighlight(hovered && interactive);
+    invalidate();
+  }, [hovered, interactive, invalidate]);
 
-        {/* Hover tooltip — only for sheds mapped to a DB warehouse */}
-        {hovered && warehouse && (
-          <Html
-            position={[0, 15, 8]}
-            center
-            distanceFactor={40}
-            pointerEvents="none"
-          >
-            <div
-              style={{
-                background: "rgba(10,10,16,0.92)",
-                border: "1px solid rgba(99,102,241,0.6)",
-                borderRadius: 7,
-                padding: "5px 14px",
-                color: "#e0e0ff",
-                fontSize: 11,
-                fontFamily: "system-ui, sans-serif",
-                whiteSpace: "nowrap",
-                pointerEvents: "none",
-                boxShadow: "0 4px 24px rgba(67,56,202,0.35)",
-              }}
-            >
-              <span style={{ fontWeight: 700 }}>
-                {warehouse.name ?? shed.objectId}
-              </span>
-              <span style={{ opacity: 0.5, marginLeft: 8, fontSize: 10 }}>
-                click · right-click for info
-              </span>
-            </div>
-          </Html>
-        )}
+  return (
+    <group
+      position={position}
+      name={name}
+      onPointerOver={(e) => {
+        if (!warehouse) return;
+        e.stopPropagation();
+        clearHoverOutTimer();
+        setShedHovered(true);
+      }}
+      onPointerOut={(e) => {
+        e.stopPropagation();
+        clearHoverOutTimer();
+        hoverOutTimer.current = setTimeout(() => {
+          hoverOutTimer.current = null;
+          setShedHovered(false);
+        }, HOVER_OUT_GRACE_MS);
+      }}
+      onClick={(e) => {
+        if (!warehouse) return;
+        e.stopPropagation();
+        // A left-drag that ends over the shed is an orbit, not a click.
+        if (e.delta > 4) return;
+        onOpen?.(warehouse);
+      }}
+      onContextMenu={(e) => {
+        if (!warehouse) return;
+        e.stopPropagation();
+        onInspect?.(warehouse);
+      }}
+    >
+      <Yard
+        gap={gap}
+        width={SHED_W}
+        depth={SHED_D}
+        doorCenters={SHED_DOCK_CENTERS}
+        doorWidth={DOCK_WIDTH}
+        mats={mats}
+        hatch={hatch}
+      />
+      <group ref={buildingRef}>
+        <Warehouse
+          name={name}
+          desc={warehouse?.objectId ?? "DISTRIBUTION"}
+          width={SHED_W}
+          depth={SHED_D}
+          dockCenters={SHED_DOCK_CENTERS}
+          personnelX={SHED_FRONT_PERSONNEL_X}
+          backPersonnelX={SHED_BACK_PERSONNEL_X}
+          dockWidth={DOCK_WIDTH}
+        />
       </group>
+
+      {/* Hover tooltip — only for sheds mapped to a DB warehouse */}
+      {hovered && warehouse && (
+        <Html
+          position={[0, 15, 8]}
+          center
+          distanceFactor={90}
+          pointerEvents="none"
+        >
+          <div
+            data-testid="warehouse-hover-tooltip"
+            className="pointer-events-none flex items-baseline gap-2 whitespace-nowrap rounded-md border border-border/60 bg-surface/90 px-3 py-1.5 text-xs shadow-lg backdrop-blur-sm"
+          >
+            <span className="font-bold text-foreground">{name}</span>
+            <span className="text-muted">
+              {intl.formatMessage({
+                id: "dashboard.canvas_legend_left_click",
+                defaultMessage: "Left click — open detail",
+              })}
+            </span>
+          </div>
+        </Html>
+      )}
     </group>
   );
 }
 
-const SITE_W = 110; // fence width (X) — modest side yards beyond the 90 m of sheds
-const COURT_Z0 = 30; // truck court starts at the yard front edge
+// --- the scene --------------------------------------------------------------
+const DEFAULT_WAREHOUSES: SceneWarehouse[] = [
+  { id: "WH01", objectId: "WH01", name: "WAREHOUSE 01" },
+  { id: "WH02", objectId: "WH02", name: "WAREHOUSE 02" },
+  { id: "WH03", objectId: "WH03", name: "WAREHOUSE 03" },
+];
+
+const SITE_W = 110; // fence width (X) — 102 m of shed yards + 4 m side skirts
+const COURT_Z0 = SHED_D / 2 + 5; // truck court starts at the yard front edge (35)
 const COURT_DEPTH = 34;
-const SITE_FRONT = COURT_Z0 + COURT_DEPTH; // 64 (front fence line)
-const SITE_BACK = -40; // shallow rear yard (just behind the sheds)
+const SITE_FRONT = COURT_Z0 + COURT_DEPTH; // 69 (front fence line)
+const SITE_BACK = -40; // shallow rear yard (behind the 70 m shed yards)
 const SITE_D = SITE_FRONT - SITE_BACK;
 const SITE_MID_Z = (SITE_FRONT + SITE_BACK) / 2;
 
@@ -726,41 +816,68 @@ function SiteOffice({ mats, position }: { mats: SceneMats; position: Vec3 }) {
 
 export function WarehousesScene({
   gap = 5,
-  warehouses = [],
+  warehouses,
   onOpenWarehouse,
   onInspectWarehouse,
 }: WarehousesSceneProps) {
   const mats = useSceneMaterials();
   const hatch = useHatchTexture();
 
-  const warehouseByObjectId = useMemo(() => {
-    const map: Record<string, SceneWarehouse> = {};
-    for (const w of warehouses) {
-      if (w.objectId) map[w.objectId] = w;
-    }
-    return map;
-  }, [warehouses]);
+  // One cursor owner for the whole scene. Sheds report hover/leave by key, so
+  // a stale timed hover-out from shed A cannot clear the pointer while shed B
+  // is hovered.
+  const { gl } = useThree();
+  const hoveredShedKeys = useRef<Set<string>>(new Set());
+  const handleShedHover = useCallback(
+    (shedKey: string, hovered: boolean) => {
+      if (hovered) hoveredShedKeys.current.add(shedKey);
+      else hoveredShedKeys.current.delete(shedKey);
+      gl.domElement.style.cursor =
+        hoveredShedKeys.current.size > 0 ? "pointer" : "";
+    },
+    [gl],
+  );
+  useEffect(
+    () => () => {
+      gl.domElement.style.cursor = "";
+    },
+    [gl],
+  );
 
-  // painted dock-approach lanes (two lines per dock, all sheds)
+  const shown = (
+    warehouses && warehouses.length > 0 ? warehouses : DEFAULT_WAREHOUSES
+  ).slice(0, SHED_X.length);
+  const shedCount = shown.length;
+
+  // painted dock-approach lanes (two lines per dock, same standard layout)
   const laneLines = useMemo(() => {
     const out: Xform[] = [];
-    for (const sx of SHED_X) {
-      for (const cx of DOOR_CENTERS) {
-        for (const side of [-1.7, 1.7]) {
+    const halfLane = DOCK_WIDTH / 2 + 0.5;
+    for (let i = 0; i < shedCount; i++) {
+      for (const cx of SHED_DOCK_CENTERS) {
+        for (const side of [-halfLane, halfLane]) {
           out.push({
-            position: [sx + cx + side, 0.012, COURT_Z0 + COURT_DEPTH / 2],
+            position: [
+              SHED_X[i] + cx + side,
+              0.012,
+              COURT_Z0 + COURT_DEPTH / 2,
+            ],
             scale: [0.14, 0.02, COURT_DEPTH - 2],
           });
         }
       }
     }
     return out;
-  }, []);
+  }, [shedCount]);
 
   const courtMat = mats.asphalt;
 
   return (
-    <group name="WarehousesScene" userData={{ name: "WarehousesScene" }}>
+    <group
+      name="WarehousesScene"
+      userData={{ name: "WarehousesScene" }}
+      rotation={[0, Math.PI, 0]}
+    >
       {/* site-wide ground so the side / back yards are never void */}
       <mesh
         position={[0, -0.08, SITE_MID_Z]}
@@ -794,16 +911,18 @@ export function WarehousesScene({
         castShadow={false}
       />
 
-      {SHEDS.map((s) => (
+      {shown.map((w, i) => (
         <Shed
-          key={s.objectId}
-          shed={s}
-          warehouse={warehouseByObjectId[s.objectId]}
+          key={w.id}
+          warehouse={w}
+          name={w.name ?? w.objectId ?? `WAREHOUSE 0${i + 1}`}
+          position={[SHED_X[i], 0, 0]}
+          gap={gap}
           mats={mats}
           hatch={hatch}
-          gap={gap}
           onOpen={onOpenWarehouse}
           onInspect={onInspectWarehouse}
+          onHoverChange={handleShedHover}
         />
       ))}
 

@@ -109,7 +109,7 @@ export const clientTools = {
       storageLocationId: z
         .string()
         .describe(
-          "The storage location ID to highlight (e.g. WH01/FLOOR/0001).",
+          "The storage location ID to highlight (e.g. WH01/RACK/0001).",
         ),
       reason: z
         .string()

@@ -743,6 +743,7 @@ export function ReorderPage() {
               id: "reorder.table_aria",
               defaultMessage: "Reorder policies",
             })}
+            rowHeaderId="sku"
             totalEntries={list.totalEntries}
             pageStart={list.pageStart}
             pageEnd={list.pageEnd}

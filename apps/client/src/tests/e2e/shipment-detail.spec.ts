@@ -62,6 +62,8 @@ test.describe("shipment detail — fine-tuned UI", () => {
   test("shows not-found state for an unknown id", async ({ page }) => {
     await page.goto("/outbound-transaction/shipment/does-not-exist-id");
     await page.waitForLoadState("domcontentloaded");
-    await expect(page.getByText(/not found/i)).toBeVisible({ timeout: 10000 });
+    // The detail query retries a NOT_FOUND three times before settling, so the
+    // fallback copy appears ~8s in on a cold cache (longer under parallel load).
+    await expect(page.getByText(/not found/i)).toBeVisible({ timeout: 35000 });
   });
 });

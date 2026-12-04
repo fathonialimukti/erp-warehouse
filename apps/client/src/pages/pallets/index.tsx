@@ -255,7 +255,7 @@ function PalletIndexPage() {
               defaultMessage: "Loading pallets...",
             })}
             ariaLabel="Pallets table"
-            rowHeaderId="id"
+            rowHeaderId="palletNumber"
             onRowAction={(id) => navigate(`/pallets/${id}`)}
             totalEntries={list.totalEntries}
             pageStart={list.pageStart}

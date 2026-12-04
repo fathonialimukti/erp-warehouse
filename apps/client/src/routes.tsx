@@ -847,6 +847,10 @@ function createAppBranch() {
           path: "reports",
           children: [
             {
+              index: true,
+              element: <ReportsDashboardPage />,
+            },
+            {
               path: "monthly-stock-movement",
               element: <MonthlyStockMovementPage />,
             },
@@ -927,6 +931,10 @@ function createAppBranch() {
             {
               path: ":id",
               element: <StockCountDetailPage />,
+            },
+            {
+              path: ":id/edit",
+              element: <StockCountFormPage />,
             },
           ],
         },

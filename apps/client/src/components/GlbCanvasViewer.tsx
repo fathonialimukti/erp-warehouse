@@ -7,7 +7,9 @@ import {
   OrbitControls,
   useGLTF,
 } from "@react-three/drei";
+import { MOUSE } from "three";
 import type { Group } from "three";
+import { useReducedMotion } from "framer-motion";
 
 interface GlbCanvasViewerProps {
   modelUrl?: string;
@@ -41,16 +43,23 @@ function GLBModel({ modelUrl }: { modelUrl: string }) {
 }
 
 function GlbCanvasViewer({ modelUrl, className }: GlbCanvasViewerProps) {
+  const reduceMotion = useReducedMotion();
+
   return (
     <div className={className}>
-      <Canvas camera={{ position: [5, 4, 7], fov: 42 }} shadows>
+      <Canvas
+        camera={{ position: [5, 4, 7], fov: 42 }}
+        frameloop={reduceMotion ? "demand" : "always"}
+        shadows
+        onContextMenu={(e) => e.preventDefault()}
+      >
         <color attach="background" args={["#f3f4f6"]} />
         <ambientLight intensity={0.65} />
         <directionalLight position={[8, 10, 6]} intensity={1.1} castShadow />
 
         <Suspense fallback={<LoadingFallback />}>
           {modelUrl ? <GLBModel modelUrl={modelUrl} /> : <PlaceholderBox />}
-          <Environment preset="warehouse" />
+          <Environment files="/hdri/empty_warehouse_01_1k.hdr" />
           <ContactShadows
             position={[0, -1.2, 0]}
             opacity={0.35}
@@ -60,7 +69,24 @@ function GlbCanvasViewer({ modelUrl, className }: GlbCanvasViewerProps) {
           />
         </Suspense>
 
-        <OrbitControls makeDefault autoRotate autoRotateSpeed={0.6} />
+        {/*
+         * Viewer controls: orbit in place only. Pan is disabled so a drag can
+         * never push the model out of frame, and the right button orbits
+         * (instead of the OrbitControls default PAN) for one-hand inspect.
+         * OrbitControls binds pointermove/pointerup on ownerDocument, so the
+         * hold survives the pointer leaving the canvas — no extra capture.
+         */}
+        <OrbitControls
+          makeDefault
+          autoRotate={!reduceMotion}
+          autoRotateSpeed={0.6}
+          enablePan={false}
+          mouseButtons={{
+            LEFT: MOUSE.ROTATE,
+            MIDDLE: MOUSE.DOLLY,
+            RIGHT: MOUSE.ROTATE,
+          }}
+        />
       </Canvas>
     </div>
   );
