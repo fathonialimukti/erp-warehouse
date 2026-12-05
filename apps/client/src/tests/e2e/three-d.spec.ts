@@ -81,11 +81,17 @@ async function expectMountedCanvas(page: Page): Promise<void> {
   const canvas = page.locator("main canvas").first();
   await expect(canvas).toBeAttached({ timeout: 30000 });
 
+  // `boundingBox()` waits for actionability/stability and hangs while the
+  // software-WebGL renderer is busy; `clientWidth/clientHeight` read the
+  // layout box immediately without blocking the renderer.
   await expect
     .poll(
       async () => {
-        const box = await canvas.boundingBox();
-        return Math.min(box?.width ?? 0, box?.height ?? 0);
+        const { width, height } = await canvas.evaluate((element) => ({
+          width: element.clientWidth,
+          height: element.clientHeight,
+        }));
+        return Math.min(width, height);
       },
       { message: "3D canvas should have a non-zero box", timeout: 20000 },
     )
@@ -116,7 +122,7 @@ async function expectMountedCanvas(page: Page): Promise<void> {
 }
 
 test.describe("3D routes", () => {
-  test.setTimeout(120000);
+  test.setTimeout(180000);
 
   test("dashboard warehouse overview mounts the 3D map", async ({ page }) => {
     await loginAsAdmin(page);
@@ -140,8 +146,10 @@ test.describe("3D routes", () => {
     const canvas = page.locator("main canvas").first();
     // The overview card sits below the fold; pointer coordinates are viewport-based.
     await canvas.scrollIntoViewIfNeeded();
-    const box = await canvas.boundingBox();
-    if (!box) throw new Error("Dashboard 3D canvas has no bounding box");
+    const box = await canvas.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+    });
     const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 
     // The scene mounts behind Suspense (Environment HDR). Re-nudge the pointer
@@ -154,10 +162,10 @@ test.describe("3D routes", () => {
           await page.mouse.move(center.x, center.y);
           return tooltip.count();
         },
-        { timeout: 30000, intervals: [200, 400, 800] },
+        { timeout: 60000, intervals: [200, 400, 800] },
       )
       .toBeGreaterThan(0);
-    await expect(tooltip).toBeVisible({ timeout: 20000 });
+    await expect(tooltip).toBeVisible({ timeout: 30000 });
     await expect(tooltip).toContainText(/left click — open detail/i);
     // Wait for the DB-backed name; the placeholder fallback would navigate to a
     // non-ULID id. A real warehouse row proves the scene is data-wired.
@@ -187,7 +195,7 @@ test.describe("3D routes", () => {
     // The tooltip only mounts for a hovered, DB-mapped shed, so this proves
     // the release point is over a clickable shed and not empty ground —
     // otherwise the test could pass without the drag guard doing anything.
-    await expect(tooltip).toBeVisible({ timeout: 20000 });
+    await expect(tooltip).toBeVisible({ timeout: 30000 });
     await page.mouse.up();
     await expect(page).toHaveURL(/\/dashboard(\?|$)/);
     await page.waitForTimeout(500);
@@ -203,8 +211,10 @@ test.describe("3D routes", () => {
 
     const freshCanvas = page.locator("main canvas").first();
     await freshCanvas.scrollIntoViewIfNeeded();
-    const freshBox = await freshCanvas.boundingBox();
-    if (!freshBox) throw new Error("Dashboard 3D canvas has no bounding box");
+    const freshBox = await freshCanvas.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+    });
     const freshCenter = {
       x: freshBox.x + freshBox.width / 2,
       y: freshBox.y + freshBox.height / 2,
@@ -216,11 +226,11 @@ test.describe("3D routes", () => {
           await page.mouse.move(freshCenter.x, freshCenter.y);
           return tooltip.count();
         },
-        { timeout: 30000, intervals: [200, 400, 800] },
+        { timeout: 60000, intervals: [200, 400, 800] },
       )
       .toBeGreaterThan(0);
     await expect(tooltip).toContainText(/left click — open detail/i, {
-      timeout: 20000,
+      timeout: 30000,
     });
     await expect
       .poll(async () => (await tooltip.textContent()) ?? "", {
