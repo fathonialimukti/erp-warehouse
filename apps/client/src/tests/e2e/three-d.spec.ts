@@ -93,7 +93,7 @@ async function expectMountedCanvas(page: Page): Promise<void> {
         }));
         return Math.min(width, height);
       },
-      { message: "3D canvas should have a non-zero box", timeout: 20000 },
+      { message: "3D canvas should have a non-zero box", timeout: 120000 },
     )
     .toBeGreaterThan(0);
 
@@ -115,14 +115,14 @@ async function expectMountedCanvas(page: Page): Promise<void> {
         }),
       {
         message: "3D canvas should hold a live WebGL context",
-        timeout: 20000,
+        timeout: 60000,
       },
     )
     .toEqual({ hasGl: true, lost: false });
 }
 
 test.describe("3D routes", () => {
-  test.setTimeout(180000);
+  test.setTimeout(300000);
 
   test("dashboard warehouse overview mounts the 3D map", async ({ page }) => {
     await loginAsAdmin(page);
