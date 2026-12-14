@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { Link } from "react-router";
 import { useIntl } from "react-intl";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Button, Spinner } from "@heroui/react";
 
 // ─── Types ───
@@ -242,10 +243,28 @@ function MermaidDiagram({ chart }: { chart: string }) {
 
 export function RagShowcase() {
   const intl = useIntl();
+  const reduceMotion = useReducedMotion();
   const [diagramOpen, setDiagramOpen] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
   const openDiagram = useCallback(() => setDiagramOpen(true), []);
-  const closeDiagram = useCallback(() => setDiagramOpen(false), []);
+  const closeDiagram = useCallback(() => {
+    setDiagramOpen(false);
+    document.getElementById("rag-diagram-opener")?.focus();
+  }, []);
+
+  // Keyboard-operable modal: Escape closes, focus starts on the close button
+  // and returns to the opener. The panel animations drop their transforms
+  // under reduced motion.
+  useEffect(() => {
+    if (!diagramOpen) return;
+    closeRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeDiagram();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [diagramOpen, closeDiagram]);
 
   return (
     <section
@@ -430,6 +449,7 @@ export function RagShowcase() {
           className="text-center"
         >
           <Button
+            id="rag-diagram-opener"
             variant="primary"
             size="lg"
             onPress={openDiagram}
@@ -448,6 +468,24 @@ export function RagShowcase() {
               defaultMessage: "Interactive diagram — zoom and pan to explore",
             })}
           </p>
+          <Link
+            to="/features"
+            className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
+          >
+            {intl.formatMessage(
+              {
+                id: "landing.hub.see_feature",
+                defaultMessage: "See {feature}",
+              },
+              {
+                feature: intl.formatMessage({
+                  id: "landing.nav.rag",
+                  defaultMessage: "Ask Your Docs",
+                }),
+              },
+            )}
+            <ArrowRightIcon className="size-3.5" />
+          </Link>
         </motion.div>
       </div>
 
@@ -471,9 +509,20 @@ export function RagShowcase() {
 
             {/* Dialog */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="rag-diagram-title"
+              initial={
+                reduceMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, scale: 0.95, y: 20 }
+              }
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              exit={
+                reduceMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, scale: 0.95, y: 20 }
+              }
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
               className="relative z-10 flex max-h-[90vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl"
             >
@@ -482,17 +531,26 @@ export function RagShowcase() {
                 <div className="flex size-10 items-center justify-center rounded-xl bg-accent/10">
                   <DatabaseIcon className="size-5 text-accent" />
                 </div>
-                <h2 className="text-lg font-semibold text-foreground">
+                <h2
+                  id="rag-diagram-title"
+                  className="text-lg font-semibold text-foreground"
+                >
                   {intl.formatMessage({
                     id: "landing.rag.modal_title",
                     defaultMessage: "RAG Architecture Diagram",
                   })}
                 </h2>
                 <button
+                  ref={closeRef}
                   onClick={closeDiagram}
                   className="ml-auto flex size-8 items-center justify-center rounded-lg text-muted transition hover:bg-default hover:text-foreground"
                 >
-                  <span className="sr-only">Close</span>
+                  <span className="sr-only">
+                    {intl.formatMessage({
+                      id: "landing.rag.modal_close",
+                      defaultMessage: "Close",
+                    })}
+                  </span>
                   <svg
                     width="1em"
                     height="1em"

@@ -1,6 +1,14 @@
+import { Link } from "react-router";
 import { useIntl } from "react-intl";
 import { motion } from "framer-motion";
-import { SearchIcon, CodeIcon, ChartIcon, BulbIcon } from "./_LandingIcons";
+import { buttonVariants } from "@heroui/react";
+import {
+  SearchIcon,
+  CodeIcon,
+  ChartIcon,
+  BulbIcon,
+  ArrowRightIcon,
+} from "./_LandingIcons";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 32 },
@@ -143,6 +151,69 @@ export function AiWorkflowShowcase() {
                 "The AI can run on your own company servers — your data never has to leave the building.",
             })}
           </p>
+          <Link
+            to="/features"
+            className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
+          >
+            {intl.formatMessage(
+              {
+                id: "landing.hub.see_feature",
+                defaultMessage: "See {feature}",
+              },
+              {
+                feature: intl.formatMessage({
+                  id: "landing.nav.ai",
+                  defaultMessage: "AI Assistant",
+                }),
+              },
+            )}
+            <ArrowRightIcon className="size-3.5" />
+          </Link>
+        </motion.div>
+
+        {/* Named outcome, then the identical CTA again */}
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true }}
+          variants={fadeUp}
+          className="mt-16 rounded-3xl border border-border bg-surface p-8 shadow-sm lg:p-12"
+        >
+          <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-accent">
+                {intl.formatMessage({
+                  id: "landing.hub.outcome_eyebrow",
+                  defaultMessage: "The outcome",
+                })}
+              </p>
+              <h2 className="mt-2 text-2xl font-bold text-foreground lg:text-3xl">
+                {intl.formatMessage({
+                  id: "landing.hub.outcome_title",
+                  defaultMessage: "One pallet's day, dock to shelf.",
+                })}
+              </h2>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">
+                {intl.formatMessage({
+                  id: "landing.hub.outcome_desc",
+                  defaultMessage:
+                    "Received once, put away once, picked once, shipped once. The same record follows the pallet, and every step that moved it carries a name.",
+                })}
+              </p>
+            </div>
+            <div className="flex lg:justify-end">
+              <Link
+                to="/demo"
+                className={buttonVariants({ variant: "primary" })}
+              >
+                {intl.formatMessage({
+                  id: "landing.nav.actions.bookDemo",
+                  defaultMessage: "Book a Demo",
+                })}
+                <ArrowRightIcon className="size-4" />
+              </Link>
+            </div>
+          </div>
         </motion.div>
       </div>
     </section>

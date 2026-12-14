@@ -1,34 +1,38 @@
+import { useIntl } from "react-intl";
+import { Link } from "react-router";
 import { Card } from "@heroui/react";
-import { companyBlurb, companyName, contactEmail } from "./marketingConfig";
+import { ArrowRightIcon } from "../landing/_LandingIcons";
+import { ContactEmailLink, SectionHeading } from "./MarketingPageKit";
 import { usePageTitle } from "./usePageTitle";
 
 const PRINCIPLES = [
+  "parity",
+  "warehouseNative",
+  "visibility",
+  "agentAssisted",
+  "permissioned",
+] as const;
+
+/** Buyer-verifiable claims, each routed to the page that owns the answer. */
+const TRUST_STACK = [
+  { id: "product", href: "/features", labelKey: "landing.nav.features" },
+  { id: "price", href: "/pricing", labelKey: "landing.nav.pricing" },
   {
-    title: "Parity first",
-    body: "Desktop and web share one codebase, so every feature ships in both places. No feature is stranded on one platform.",
+    id: "security",
+    href: "/security",
+    labelKey: "landing.nav.resources.security",
   },
-  {
-    title: "Warehouse-native",
-    body: "The interface is designed for floor operators — keyboard shortcuts, dense data and fast transactions — not for a demo screen.",
-  },
-  {
-    title: "Visibility through 3D",
-    body: "Spatial understanding of stock comes from a live 3D warehouse layout, showing where pallets actually sit.",
-  },
-  {
-    title: "Agent-assisted workflows",
-    body: "The integrated AI assistant handles navigation and form filling, so people spend their attention on exceptions instead.",
-  },
-  {
-    title: "Permissioned transparency",
-    body: "Every route and action is gated by a resource@action permission, and the UI reflects exactly what a role can do.",
-  },
+  { id: "offer", href: "/terms", labelKey: "landing.nav.legal.terms" },
+  { id: "proof", href: "/customers", labelKey: "landing.nav.customers" },
+  { id: "contact", href: "/contact", labelKey: "landing.nav.utility.contact" },
 ];
 
 function AboutPage() {
-  usePageTitle("About — WMS", {
-    description:
-      "WMS is a full-stack warehouse management system built end-to-end by a single developer, shipping as desktop and web from one codebase.",
+  const intl = useIntl();
+  const t = (id: string) => intl.formatMessage({ id });
+
+  usePageTitle(t("landing.pages.about.meta.title"), {
+    description: t("landing.pages.about.meta.description"),
   });
 
   return (
@@ -37,13 +41,13 @@ function AboutPage() {
         <div className="mx-auto max-w-7xl px-6 lg:px-10">
           <div className="max-w-3xl">
             <p className="text-xs font-bold uppercase tracking-widest text-accent">
-              About
+              {t("landing.pages.about.hero.eyebrow")}
             </p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground lg:text-4xl">
-              Built end-to-end, from the warehouse floor up.
+              {t("landing.pages.about.hero.title")}
             </h1>
             <p className="mt-4 text-base leading-relaxed text-muted">
-              {companyBlurb}
+              {t("landing.pages.about.hero.blurb")}
             </p>
           </div>
         </div>
@@ -54,41 +58,31 @@ function AboutPage() {
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <div>
               <h2 className="text-2xl font-bold tracking-tight text-foreground">
-                The product
+                {t("landing.pages.about.product.title")}
               </h2>
               <p className="mt-4 text-base leading-relaxed text-muted">
-                {companyName} tracks stock movement across warehouses and
-                storage locations in real time. Staff record inbound receipts,
-                putaway, picking, dispatch, returns, disposals, losses and WIP
-                against SKU and pallet granularity, while managers approve draft
-                transactions, review inventory aging and audit activity logs.
+                {t("landing.pages.about.product.body1")}
               </p>
               <p className="mt-4 text-base leading-relaxed text-muted">
-                Every transaction type runs through a Draft → Proposed →
-                Approved / Rejected approval workflow, with history tracked per
-                entity. The same client ships as a Tauri desktop app for the
-                warehouse floor and a web app for remote management.
+                {t("landing.pages.about.product.body2")}
               </p>
             </div>
 
             <div>
               <h2 className="text-2xl font-bold tracking-tight text-foreground">
-                How it&apos;s built
+                {t("landing.pages.about.built.title")}
               </h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                {PRINCIPLES.map((p) => (
-                  <Card
-                    key={p.title}
-                    className="border border-border shadow-sm"
-                  >
+                {PRINCIPLES.map((id) => (
+                  <Card key={id} className="border border-border shadow-sm">
                     <Card.Header>
                       <Card.Title className="text-sm font-semibold text-foreground">
-                        {p.title}
+                        {t(`landing.pages.about.principle.${id}.title`)}
                       </Card.Title>
                     </Card.Header>
                     <Card.Content>
                       <p className="text-sm leading-relaxed text-muted">
-                        {p.body}
+                        {t(`landing.pages.about.principle.${id}.body`)}
                       </p>
                     </Card.Content>
                   </Card>
@@ -99,24 +93,53 @@ function AboutPage() {
         </div>
       </section>
 
+      <section className="border-t border-border bg-background py-16 lg:py-20">
+        <div className="mx-auto max-w-7xl px-6 lg:px-10">
+          <SectionHeading
+            eyebrowKey="landing.pages.about.trust.eyebrow"
+            titleKey="landing.pages.about.trust.title"
+            leadKey="landing.pages.about.trust.lead"
+          />
+          <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {TRUST_STACK.map((item) => (
+              <li
+                key={item.id}
+                className="flex flex-col rounded-2xl border border-border bg-surface p-5"
+              >
+                <h3 className="text-sm font-semibold text-foreground">
+                  {t(`landing.pages.about.trust.${item.id}.title`)}
+                </h3>
+                <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted">
+                  {t(`landing.pages.about.trust.${item.id}.body`)}
+                </p>
+                <Link
+                  to={item.href}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded text-sm font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                >
+                  {t(item.labelKey)}
+                  <ArrowRightIcon className="size-3.5" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       <section className="border-t border-border bg-surface py-14">
         <div className="mx-auto max-w-7xl px-6 lg:px-10">
           <div className="flex flex-col items-start justify-between gap-4 rounded-2xl bg-background p-6 sm:flex-row sm:items-center">
             <div>
               <h2 className="text-lg font-semibold text-foreground">
-                Want to see it against your own process?
+                {t("landing.pages.about.closing.title")}
               </h2>
               <p className="mt-1 text-sm text-muted">
-                Tell us how your warehouse runs and we&apos;ll map it to what
-                gets customized.
+                {t("landing.pages.about.closing.body")}
               </p>
             </div>
-            <a
-              href={`mailto:${contactEmail}`}
+            <ContactEmailLink
+              sentenceStart
               className="shrink-0 text-sm font-semibold text-accent transition hover:opacity-80"
-            >
-              {contactEmail}
-            </a>
+            />
           </div>
         </div>
       </section>

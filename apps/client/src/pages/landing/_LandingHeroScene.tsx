@@ -180,6 +180,7 @@ export function LandingHeroScene() {
       camera={{ position: [22, 16, 22], fov: 45 }}
       frameloop={reduceMotion ? "demand" : "always"}
       gl={{ antialias: true, alpha: true }}
+      dpr={[1, 2]}
       style={{ background: "transparent", width: "100%", height: "100%" }}
     >
       <ambientLight intensity={0.6} />

@@ -1,80 +1,41 @@
+import { useIntl } from "react-intl";
+import { Link } from "react-router";
+import { legalLastUpdated } from "./marketingConfig";
 import { usePageTitle } from "./usePageTitle";
 
-const COLLECT = [
-  {
-    label: "Master data",
-    value: "Products, SKUs, suppliers, warehouses, storage locations, pallets",
-  },
-  {
-    label: "Transactional data",
-    value:
-      "Receiving, putaway, picking, dispatch, returns, disposals, losses, WIP, transfers, purchase orders",
-  },
-  {
-    label: "User data",
-    value: "Names, email addresses, role assignments, password hashes",
-  },
-  {
-    label: "System data",
-    value: "Activity logs, system logs, notification records",
-  },
-];
+/** Section ids double as TOC anchors and locale suffixes. */
+const SECTIONS = [
+  "collect",
+  "retention",
+  "access",
+  "security",
+  "rights",
+  "compliance",
+  "contact",
+] as const;
 
+const COLLECT = ["master", "transactional", "user", "system"] as const;
 const RETENTION = [
-  {
-    type: "Transaction records",
-    period: "7 years",
-    why: "Financial compliance (tax, audit)",
-  },
-  { type: "Activity logs", period: "1 year", why: "Operational visibility" },
-  { type: "System logs", period: "90 days", why: "Debugging, performance" },
-  {
-    type: "User accounts",
-    period: "Indefinite",
-    why: "Access control baseline",
-  },
-  { type: "Backup archives", period: "30 days", why: "Disaster recovery" },
-];
-
-const ACCESS = [
-  "Role-based: access is gated by resource@action permissions",
-  "Audit trail: every transaction records who created or modified it and when",
-  "Activity logs: user actions are logged with timestamp, IP and action",
-];
-
-const SECURITY = [
-  "Encryption at rest: the PostgreSQL connection is TLS-enabled; backups are AES-256-GCM encrypted",
-  "Encryption in transit: TLS 1.2+ for all HTTP traffic; JWT cookies are HttpOnly and SameSite=Lax",
-  "Password hashing: bcrypt (cost factor 12)",
-  "Secrets management: JWT_SECRET and other secrets are environment variables, never committed to version control",
-];
-
-const RIGHTS = [
-  "Request a copy of your personal data",
-  "Request correction of inaccurate data",
-  "Request deletion of your account (subject to audit trail requirements)",
-];
-
-const COMPLIANCE = [
-  {
-    name: "GDPR",
-    detail:
-      "Data minimization, retention limits, access controls, audit trails",
-  },
-  {
-    name: "SOX",
-    detail: "Separation of duties, immutable audit trail, approval workflows",
-  },
-  {
-    name: "ISO 27001",
-    detail: "Access control, encryption, incident response",
-  },
-];
+  "transactions",
+  "activity",
+  "system",
+  "accounts",
+  "backup",
+] as const;
+const ACCESS = [1, 2, 3] as const;
+const SECURITY = [1, 2, 3, 4] as const;
+const RIGHTS = [1, 2, 3] as const;
+const COMPLIANCE = ["gdpr", "sox", "iso27001"] as const;
 
 function PrivacyPage() {
-  usePageTitle("Privacy — WMS", {
-    description:
-      "How the WMS stores and protects business data: what we collect, retention, access, security and your rights.",
+  const intl = useIntl();
+  const t = (id: string) => intl.formatMessage({ id });
+  const date = intl.formatDate(new Date(legalLastUpdated), {
+    dateStyle: "long",
+  });
+
+  usePageTitle(t("landing.pages.privacy.meta.title"), {
+    description: t("landing.pages.privacy.meta.description"),
   });
 
   return (
@@ -83,14 +44,13 @@ function PrivacyPage() {
         <div className="mx-auto max-w-7xl px-6 lg:px-10">
           <div className="max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-widest text-accent">
-              Privacy
+              {t("landing.pages.privacy.hero.eyebrow")}
             </p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground lg:text-4xl">
-              Privacy &amp; data protection
+              {t("landing.pages.privacy.hero.title")}
             </h1>
             <p className="mt-4 text-base leading-relaxed text-muted">
-              How the WMS stores and protects the business data entered by
-              warehouse operators and managers.
+              {t("landing.pages.privacy.hero.lead")}
             </p>
           </div>
         </div>
@@ -98,21 +58,59 @@ function PrivacyPage() {
 
       <section className="bg-background py-16 lg:py-20">
         <div className="mx-auto max-w-4xl space-y-12 px-6 lg:px-10">
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <h2 className="text-base font-semibold text-foreground">
+              {t("landing.pages.legal.summary")}
+            </h2>
+            <ul className="mt-3 space-y-2 text-sm leading-relaxed text-foreground">
+              {[1, 2, 3].map((item) => (
+                <li key={item} className="flex items-start gap-2.5">
+                  <span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />
+                  {t(`landing.pages.privacy.summary.${item}`)}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 border-t border-border pt-3 text-xs text-muted">
+              {intl.formatMessage(
+                { id: "landing.pages.legal.updated" },
+                { date },
+              )}
+            </p>
+          </div>
+
+          <nav aria-label={t("landing.pages.legal.toc")}>
+            <p className="text-xs font-semibold tracking-wide text-muted uppercase">
+              {t("landing.pages.legal.toc")}
+            </p>
+            <ol className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+              {SECTIONS.map((id) => (
+                <li key={id}>
+                  <a href={`#${id}`} className="text-accent hover:underline">
+                    {t(`landing.pages.privacy.section.${id}.title`)}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+
           <div>
-            <h2 className="text-xl font-bold text-foreground">
-              Data we collect
+            <h2
+              id="collect"
+              className="scroll-mt-28 text-xl font-bold text-foreground"
+            >
+              {t("landing.pages.privacy.section.collect.title")}
             </h2>
             <dl className="mt-4 space-y-4">
-              {COLLECT.map((row) => (
+              {COLLECT.map((id) => (
                 <div
-                  key={row.label}
+                  key={id}
                   className="rounded-xl border border-border bg-surface p-4"
                 >
                   <dt className="text-sm font-semibold text-foreground">
-                    {row.label}
+                    {t(`landing.pages.privacy.collect.${id}.label`)}
                   </dt>
                   <dd className="mt-1 text-sm leading-relaxed text-muted">
-                    {row.value}
+                    {t(`landing.pages.privacy.collect.${id}.value`)}
                   </dd>
                 </div>
               ))}
@@ -120,39 +118,56 @@ function PrivacyPage() {
           </div>
 
           <div>
-            <h2 className="text-xl font-bold text-foreground">
-              Data retention
+            <h2
+              id="retention"
+              className="scroll-mt-28 text-xl font-bold text-foreground"
+            >
+              {t("landing.pages.privacy.section.retention.title")}
             </h2>
             <div className="mt-4 overflow-x-auto rounded-xl border border-border">
               <table className="w-full text-left text-sm">
                 <thead className="bg-surface-secondary text-foreground">
                   <tr>
-                    <th className="px-4 py-3 font-semibold">Data type</th>
-                    <th className="px-4 py-3 font-semibold">Retention</th>
-                    <th className="px-4 py-3 font-semibold">Rationale</th>
+                    <th className="px-4 py-3 font-semibold">
+                      {t("landing.pages.privacy.table.type")}
+                    </th>
+                    <th className="px-4 py-3 font-semibold">
+                      {t("landing.pages.privacy.table.retention")}
+                    </th>
+                    <th className="px-4 py-3 font-semibold">
+                      {t("landing.pages.privacy.table.rationale")}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {RETENTION.map((row) => (
-                    <tr key={row.type} className="border-t border-border">
-                      <td className="px-4 py-3 text-foreground">{row.type}</td>
-                      <td className="px-4 py-3 text-foreground tabular-nums">
-                        {row.period}
+                  {RETENTION.map((id) => (
+                    <tr key={id} className="border-t border-border">
+                      <td className="px-4 py-3 text-foreground">
+                        {t(`landing.pages.privacy.retention.${id}.type`)}
                       </td>
-                      <td className="px-4 py-3 text-muted">{row.why}</td>
+                      <td className="px-4 py-3 text-foreground tabular-nums">
+                        {t(`landing.pages.privacy.retention.${id}.period`)}
+                      </td>
+                      <td className="px-4 py-3 text-muted">
+                        {t(`landing.pages.privacy.retention.${id}.why`)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-muted">
-              Retention is configurable under System → Settings → Logging
-              (system logs) and System → Settings → Backup (backup archives).
+              {t("landing.pages.privacy.retention.note")}
             </p>
           </div>
 
           <div>
-            <h2 className="text-xl font-bold text-foreground">Data access</h2>
+            <h2
+              id="access"
+              className="scroll-mt-28 text-xl font-bold text-foreground"
+            >
+              {t("landing.pages.privacy.section.access.title")}
+            </h2>
             <ul className="mt-4 space-y-2">
               {ACCESS.map((item) => (
                 <li
@@ -160,14 +175,19 @@ function PrivacyPage() {
                   className="flex items-start gap-2.5 text-sm leading-relaxed text-muted"
                 >
                   <span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />
-                  {item}
+                  {t(`landing.pages.privacy.access.${item}`)}
                 </li>
               ))}
             </ul>
           </div>
 
           <div>
-            <h2 className="text-xl font-bold text-foreground">Data security</h2>
+            <h2
+              id="security"
+              className="scroll-mt-28 text-xl font-bold text-foreground"
+            >
+              {t("landing.pages.privacy.section.security.title")}
+            </h2>
             <ul className="mt-4 space-y-2">
               {SECURITY.map((item) => (
                 <li
@@ -175,16 +195,21 @@ function PrivacyPage() {
                   className="flex items-start gap-2.5 text-sm leading-relaxed text-muted"
                 >
                   <span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />
-                  {item}
+                  {t(`landing.pages.privacy.security.${item}`)}
                 </li>
               ))}
             </ul>
           </div>
 
           <div>
-            <h2 className="text-xl font-bold text-foreground">Your rights</h2>
+            <h2
+              id="rights"
+              className="scroll-mt-28 text-xl font-bold text-foreground"
+            >
+              {t("landing.pages.privacy.section.rights.title")}
+            </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              If you are a user in this system, you have the right to:
+              {t("landing.pages.privacy.rights.intro")}
             </p>
             <ul className="mt-3 space-y-2">
               {RIGHTS.map((item) => (
@@ -193,31 +218,36 @@ function PrivacyPage() {
                   className="flex items-start gap-2.5 text-sm leading-relaxed text-muted"
                 >
                   <span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />
-                  {item}
+                  {t(`landing.pages.privacy.rights.${item}`)}
                 </li>
               ))}
             </ul>
             <p className="mt-3 text-sm leading-relaxed text-muted">
-              Contact the system administrator to exercise these rights.
+              {t("landing.pages.privacy.rights.outro")}
             </p>
           </div>
 
           <div>
-            <h2 className="text-xl font-bold text-foreground">Compliance</h2>
+            <h2
+              id="compliance"
+              className="scroll-mt-28 text-xl font-bold text-foreground"
+            >
+              {t("landing.pages.privacy.section.compliance.title")}
+            </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              This system is designed to support:
+              {t("landing.pages.privacy.compliance.intro")}
             </p>
             <div className="mt-3 grid gap-4 sm:grid-cols-3">
-              {COMPLIANCE.map((c) => (
+              {COMPLIANCE.map((id) => (
                 <div
-                  key={c.name}
+                  key={id}
                   className="rounded-xl border border-border bg-surface p-4"
                 >
                   <p className="text-sm font-semibold text-foreground">
-                    {c.name}
+                    {t(`landing.pages.privacy.compliance.${id}.name`)}
                   </p>
                   <p className="mt-1 text-sm leading-relaxed text-muted">
-                    {c.detail}
+                    {t(`landing.pages.privacy.compliance.${id}.detail`)}
                   </p>
                 </div>
               ))}
@@ -225,11 +255,24 @@ function PrivacyPage() {
           </div>
 
           <div>
-            <h2 className="text-xl font-bold text-foreground">Contact</h2>
+            <h2
+              id="contact"
+              className="scroll-mt-28 text-xl font-bold text-foreground"
+            >
+              {t("landing.pages.privacy.section.contact.title")}
+            </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              For privacy questions or data access requests, contact the system
-              administrator via the repository&apos;s security contact.
-              {/* PLACEHOLDER: owner to set — replace with the real privacy contact email if desired. */}
+              {t("landing.pages.privacy.contact.body")}
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              {t("landing.pages.privacy.cookiesLink")}{" "}
+              <Link
+                to="/cookies"
+                className="font-medium text-accent hover:underline"
+              >
+                {t("landing.nav.legal.cookies")}
+              </Link>
+              .
             </p>
           </div>
         </div>

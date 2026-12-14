@@ -1,9 +1,14 @@
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import { useIntl } from "react-intl";
-import { Button } from "@heroui/react";
+import { buttonVariants } from "@heroui/react";
 import { motion } from "framer-motion";
 import { LandingHeroScene } from "./_LandingHeroScene";
-import { StarIcon, PlayIcon, CheckCircleIcon, CubeIcon } from "./_LandingIcons";
+import {
+  StarIcon,
+  CubeIcon,
+  CheckCircleIcon,
+  ArrowRightIcon,
+} from "./_LandingIcons";
 import { useDemoLoginEnabled } from "../../lib/useDemoLoginEnabled";
 
 const fadeUp = {
@@ -13,7 +18,6 @@ const fadeUp = {
 
 export function HeroSection() {
   const intl = useIntl();
-  const navigate = useNavigate();
   // Only advertise a credential when this deployment really has demo login on.
   const demoEnabled = useDemoLoginEnabled();
 
@@ -54,33 +58,29 @@ export function HeroSection() {
               {intl.formatMessage({
                 id: "landing.hero.description",
                 defaultMessage:
-                  "Receive goods, put them away, pick and ship — and see it all live on a 3D map of your warehouse. An AI assistant answers questions and does the paperwork for you.",
+                  "Receive goods, put them away, pick and ship — and see it all live on a 3D map of your warehouse. An AI assistant answers questions and fills in your receiving, putaway, and picking forms for you.",
               })}
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <Button variant="primary" onPress={() => navigate("/login")}>
-              <PlayIcon className="size-4" />
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Link to="/demo" className={buttonVariants({ variant: "primary" })}>
               {intl.formatMessage({
-                id: "landing.hero.cta_demo",
-                defaultMessage: "Try the Live Demo",
+                id: "landing.nav.actions.bookDemo",
+                defaultMessage: "Book a Demo",
               })}
-            </Button>
-            <Button
-              variant="secondary"
-              onPress={() =>
-                document
-                  .getElementById("features")
-                  ?.scrollIntoView({ behavior: "smooth" })
-              }
+              <ArrowRightIcon className="size-4" />
+            </Link>
+            <Link
+              to="/features"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-accent transition hover:underline"
             >
               <CubeIcon className="size-4" />
               {intl.formatMessage({
                 id: "landing.hero.cta_features",
                 defaultMessage: "Explore Features",
               })}
-            </Button>
+            </Link>
           </div>
 
           {demoEnabled && (
@@ -92,29 +92,46 @@ export function HeroSection() {
             </p>
           )}
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-sm text-muted">
-            {[
-              {
-                id: "landing.hero.badge_3d",
-                defaultMessage: "Live 3D warehouse map",
-              },
-              {
-                id: "landing.hero.badge_ai",
-                defaultMessage: "AI assistant included",
-              },
-              {
-                id: "landing.hero.badge_typescript",
-                defaultMessage: "Works in your browser",
-              },
-            ].map((badge) => (
-              <div key={badge.id} className="flex items-center gap-1.5">
-                <CheckCircleIcon className="size-4 text-success" />
-                {intl.formatMessage({
-                  id: badge.id,
-                  defaultMessage: badge.defaultMessage,
-                })}
-              </div>
-            ))}
+          <div className="space-y-3 pt-1">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted">
+              {[
+                {
+                  id: "landing.hero.badge_3d",
+                  defaultMessage: "Live 3D warehouse map",
+                },
+                {
+                  id: "landing.hero.badge_ai",
+                  defaultMessage: "AI assistant included",
+                },
+                {
+                  id: "landing.hero.badge_typescript",
+                  defaultMessage: "Works in your browser",
+                },
+              ].map((badge) => (
+                <div key={badge.id} className="flex items-center gap-1.5">
+                  <CheckCircleIcon className="size-4 text-success" />
+                  {intl.formatMessage({
+                    id: badge.id,
+                    defaultMessage: badge.defaultMessage,
+                  })}
+                </div>
+              ))}
+            </div>
+            <p className="text-xs font-medium text-muted">
+              {intl.formatMessage(
+                {
+                  id: "landing.hub.hero_trust_dated",
+                  defaultMessage:
+                    "Live demo environment · accurate as of {date}",
+                },
+                {
+                  date: intl.formatDate(new Date(), {
+                    month: "long",
+                    year: "numeric",
+                  }),
+                },
+              )}
+            </p>
           </div>
         </motion.div>
 

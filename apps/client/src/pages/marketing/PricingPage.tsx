@@ -1,45 +1,94 @@
+import { useIntl } from "react-intl";
 import { useNavigate } from "react-router";
 import { Button, Card, Chip } from "@heroui/react";
 import { ArrowRightIcon, CheckCircleIcon } from "../landing/_LandingIcons";
+import { pricingTiers } from "./marketingConfig";
 import {
-  contactEmail,
-  foundingPartnerNote,
-  pricingTiers,
-  scopeNote,
-} from "./marketingConfig";
+  ContactEmailLink,
+  CtaBand,
+  PageHero,
+  SectionHeading,
+} from "./MarketingPageKit";
 import { usePageTitle } from "./usePageTitle";
 
+/**
+ * Pricing (report §5B): Model N default while G2 is undecided — the four-part
+ * explainer anatomy (core / modules / volume / onboarding) is the spine, with
+ * no invented tiers. The published starting points are the real figures
+ * already published in the locales; final scope is quoted after discovery.
+ */
+
+const ANATOMY_PARTS = [1, 2, 3, 4];
+
 function PricingPage() {
+  const intl = useIntl();
   const navigate = useNavigate();
-  usePageTitle("Pricing — WMS", {
-    description:
-      "One-time buyout tiers for the WMS: Single Warehouse, Multi-Warehouse and Enterprise with full source code. No monthly fees.",
+  const t = (id: string) => intl.formatMessage({ id });
+
+  usePageTitle(t("landing.pages.pricing.meta.title"), {
+    description: t("landing.pages.pricing.meta.description"),
   });
 
   return (
     <div data-ai-context={JSON.stringify({ section: "marketing-pricing" })}>
-      <section className="border-b border-border bg-surface py-16 lg:py-20">
+      <PageHero
+        eyebrowKey="landing.pages.pricing.hero.eyebrow"
+        titleKey="landing.pages.pricing.hero.title"
+        leadKey="landing.pages.pricing.hero.lead"
+      />
+
+      <section className="bg-background py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-6 lg:px-10">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-bold uppercase tracking-widest text-accent">
-              Pricing
-            </p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground lg:text-4xl">
-              Own the system. One-time, no monthly fee.
-            </h1>
-            <p className="mt-4 text-base leading-relaxed text-muted">
-              The WMS application is bought once, not rented. Every tier
-              includes the full application and its source code, plus a
-              customization of your warehouse pipelines and workflows to fit how
-              your company operates. Tiers differ by scope — single site,
-              multi-site, or deeper customization and handover.
-            </p>
+          <SectionHeading
+            eyebrowKey="landing.pages.pricing.anatomy.eyebrow"
+            titleKey="landing.pages.pricing.anatomy.title"
+            leadKey="landing.pages.pricing.anatomy.lead"
+          />
+          <div className="grid gap-6 md:grid-cols-2">
+            {ANATOMY_PARTS.map((part) => (
+              <Card key={part} className="border border-border shadow-sm">
+                <Card.Header>
+                  <span className="mb-2 text-xs font-semibold text-accent tabular-nums">
+                    {String(part).padStart(2, "0")}
+                  </span>
+                  <Card.Title className="text-lg font-semibold text-foreground">
+                    {t(`landing.pages.pricing.part.${part}.title`)}
+                  </Card.Title>
+                </Card.Header>
+                <Card.Content>
+                  <p className="text-sm leading-relaxed text-muted">
+                    {t(`landing.pages.pricing.part.${part}.body`)}
+                  </p>
+                  <p className="mt-4 text-xs font-semibold tracking-wide text-foreground uppercase">
+                    {t("landing.pages.pricing.part.drivers")}
+                  </p>
+                  <ul className="mt-2 space-y-1.5">
+                    {[1, 2].map((driver) => (
+                      <li
+                        key={driver}
+                        className="flex items-start gap-2 text-sm leading-relaxed text-foreground"
+                      >
+                        <span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />
+                        {t(
+                          `landing.pages.pricing.part.${part}.driver.${driver}`,
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </Card.Content>
+              </Card>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="bg-background py-16 lg:py-20">
+      <section className="border-t border-border bg-surface py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-6 lg:px-10">
+          <SectionHeading
+            eyebrowKey="landing.pages.pricing.starting.eyebrow"
+            titleKey="landing.pages.pricing.starting.title"
+            leadKey="landing.pages.pricing.starting.lead"
+          />
           <div className="grid gap-6 lg:grid-cols-3">
             {pricingTiers.map((tier) => (
               <Card
@@ -53,33 +102,38 @@ function PricingPage() {
                 <Card.Header>
                   <div className="flex items-center justify-between gap-3">
                     <Card.Title className="text-lg font-semibold text-foreground">
-                      {tier.name}
+                      {t(`landing.pages.pricing.tier.${tier.id}.name`)}
                     </Card.Title>
                     {tier.highlighted && (
                       <Chip color="accent" variant="soft" size="sm">
-                        Most common
+                        {t("landing.pages.pricing.mostCommon")}
                       </Chip>
                     )}
                   </div>
                   <Card.Description className="text-sm text-muted">
-                    {tier.audience}
+                    {t(`landing.pages.pricing.tier.${tier.id}.audience`)}
                   </Card.Description>
                 </Card.Header>
 
                 <Card.Content className="flex-1">
                   <p className="text-2xl font-bold tracking-tight text-foreground tabular-nums">
-                    {tier.price}
+                    {t(`landing.pages.pricing.tier.${tier.id}.price`)}
                   </p>
                   <p className="mt-1 text-xs font-medium tracking-wide text-muted">
-                    {tier.priceNote}
+                    {t(`landing.pages.pricing.tier.${tier.id}.priceNote`)}
                   </p>
 
                   <ul className="mt-6 space-y-2.5">
-                    {tier.inclusions.map((item) => (
-                      <li key={item} className="flex items-start gap-2.5">
+                    {Array.from(
+                      { length: tier.inclusionCount },
+                      (_, i) => i + 1,
+                    ).map((n) => (
+                      <li key={n} className="flex items-start gap-2.5">
                         <CheckCircleIcon className="mt-0.5 size-4 shrink-0 text-success" />
                         <span className="text-sm leading-relaxed text-foreground">
-                          {item}
+                          {t(
+                            `landing.pages.pricing.tier.${tier.id}.inclusion.${n}`,
+                          )}
                         </span>
                       </li>
                     ))}
@@ -92,7 +146,7 @@ function PricingPage() {
                     variant={tier.highlighted ? "primary" : "secondary"}
                     onPress={() => navigate("/contact")}
                   >
-                    Contact us
+                    {t("landing.pages.pricing.tierCta")}
                     <ArrowRightIcon className="size-4" />
                   </Button>
                 </Card.Footer>
@@ -100,46 +154,33 @@ function PricingPage() {
             ))}
           </div>
 
-          <div className="mx-auto mt-12 max-w-3xl rounded-2xl border border-border bg-surface p-6">
+          <div className="mx-auto mt-12 max-w-3xl rounded-2xl border border-border bg-background p-6">
             <h2 className="text-base font-semibold text-foreground">
-              How one-time buyout works
+              {t("landing.pages.pricing.buyout.title")}
             </h2>
             <ul className="mt-3 space-y-2 text-sm leading-relaxed text-muted">
-              <li>
-                You buy the application once — there is no monthly or per-seat
-                subscription.
-              </li>
-              <li>
-                Alongside the buyout we adapt your warehouse pipelines,
-                approvals and roles to how your company operates, within the
-                system&apos;s documented transaction types.
-              </li>
-              <li>
-                Every tier includes the full application source code, so your
-                team can maintain and extend the system directly. The Enterprise
-                tier adds deeper customization and handover.
-              </li>
-              <li>
-                Starting prices, inclusions and delivery terms are confirmed in
-                writing before any engagement. Questions? Email{" "}
-                <a
-                  href={`mailto:${contactEmail}`}
-                  className="font-medium text-accent hover:underline"
-                >
-                  {contactEmail}
-                </a>
-                .
-              </li>
+              {[1, 2, 3, 4].map((item) => (
+                <li key={item}>{t(`landing.pages.pricing.buyout.${item}`)}</li>
+              ))}
             </ul>
             <p className="mt-4 border-t border-border pt-4 text-sm leading-relaxed text-foreground">
-              {scopeNote}
+              {t("landing.pages.pricing.scopeNote")}
             </p>
             <p className="mt-3 text-sm leading-relaxed text-muted">
-              {foundingPartnerNote}
+              {t("landing.pages.pricing.foundingNote")}
+            </p>
+            <p className="mt-4 text-sm leading-relaxed text-muted">
+              {t("landing.pages.pricing.buyout.email")}{" "}
+              <ContactEmailLink sentenceStart />.
             </p>
           </div>
         </div>
       </section>
+
+      <CtaBand
+        titleKey="landing.pages.pricing.cta.title"
+        bodyKey="landing.pages.pricing.cta.body"
+      />
     </div>
   );
 }

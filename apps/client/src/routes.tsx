@@ -90,6 +90,62 @@ const PrivacyPage = lazyPage(() =>
 const TermsPage = lazyPage(() =>
   import("./pages/marketing/TermsPage").then((m) => ({ default: m.default })),
 );
+const ModuleSpokePage = lazyPage(() =>
+  import("./pages/marketing/features/ModuleSpokePage").then((m) => ({
+    default: m.default,
+  })),
+);
+const SolutionsPage = lazyPage(() =>
+  import("./pages/marketing/SolutionsPage").then((m) => ({
+    default: m.default,
+  })),
+);
+const SegmentSpokePage = lazyPage(() =>
+  import("./pages/marketing/solutions/SegmentSpokePage").then((m) => ({
+    default: m.default,
+  })),
+);
+const CustomersPage = lazyPage(() =>
+  import("./pages/marketing/CustomersPage").then((m) => ({
+    default: m.default,
+  })),
+);
+const CustomerStoryPage = lazyPage(() =>
+  import("./pages/marketing/customers/CustomerStoryPage").then((m) => ({
+    default: m.default,
+  })),
+);
+const SecurityPage = lazyPage(() =>
+  import("./pages/marketing/SecurityPage").then((m) => ({
+    default: m.default,
+  })),
+);
+const IntegrationsPage = lazyPage(() =>
+  import("./pages/marketing/IntegrationsPage").then((m) => ({
+    default: m.default,
+  })),
+);
+const ComparePage = lazyPage(() =>
+  import("./pages/marketing/ComparePage").then((m) => ({
+    default: m.default,
+  })),
+);
+const DemoPage = lazyPage(() =>
+  import("./pages/marketing/DemoPage").then((m) => ({ default: m.default })),
+);
+const ResourcesPage = lazyPage(() =>
+  import("./pages/marketing/ResourcesPage").then((m) => ({
+    default: m.default,
+  })),
+);
+const CookiesPage = lazyPage(() =>
+  import("./pages/marketing/CookiesPage").then((m) => ({
+    default: m.default,
+  })),
+);
+const DpaPage = lazyPage(() =>
+  import("./pages/marketing/DpaPage").then((m) => ({ default: m.default })),
+);
 
 // ── Overview ──
 const Dashboard = lazyPage(() =>
@@ -475,12 +531,24 @@ const marketingRoutes: RouteObject[] = [
     errorElement: <RouteErrorPage />,
     children: [
       { path: "/features", element: <FeaturesPage /> },
+      { path: "/features/:module", element: <ModuleSpokePage /> },
+      { path: "/solutions", element: <SolutionsPage /> },
+      { path: "/solutions/:segment", element: <SegmentSpokePage /> },
+      { path: "/customers", element: <CustomersPage /> },
+      { path: "/customers/:slug", element: <CustomerStoryPage /> },
       { path: "/pricing", element: <PricingPage /> },
       { path: "/about", element: <AboutPage /> },
       { path: "/contact", element: <ContactPage /> },
       { path: "/faq", element: <FaqPage /> },
+      { path: "/security", element: <SecurityPage /> },
+      { path: "/integrations", element: <IntegrationsPage /> },
+      { path: "/compare", element: <ComparePage /> },
+      { path: "/demo", element: <DemoPage /> },
+      { path: "/resources", element: <ResourcesPage /> },
       { path: "/privacy", element: <PrivacyPage /> },
       { path: "/terms", element: <TermsPage /> },
+      { path: "/cookies", element: <CookiesPage /> },
+      { path: "/dpa", element: <DpaPage /> },
     ],
   },
 ];

@@ -38,6 +38,7 @@ blob-report/
 out/
 build
 dist
+*.tsbuildinfo
 
 
 # Debug
