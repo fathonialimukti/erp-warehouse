@@ -1,0 +1,21 @@
+# Historical gitleaks fingerprints (full-history/schedule scan only; push scans diffs).
+# - landing _FaqSection/_TestimonialsSection: i18n *Key variables flagged as generic-api-key
+#   (commit 8c4b359fa4); both files since deleted. False positives.
+# - .devcontainer COPILOT_PROVIDER_API_KEY: literal removed from tree long ago; treat the
+#   historical value as compromised and rotate out-of-band. Fingerprints scoped to the
+#   exact historical commits below so any FUTURE occurrence still fails CI.
+54a9f3aee48a0b79cc80a4b4e9d91ccd57a66bc5:.devcontainer/devcontainer.json:generic-api-key:16
+662282a2079b71a614ebbf59db92aa048e79c71d:.devcontainer/devcontainer.json:generic-api-key:14
+8c4b359fa43ef2203eeb5fba387cc07b64a47530:apps/client/src/pages/landing/_FaqSection.tsx:generic-api-key:12
+8c4b359fa43ef2203eeb5fba387cc07b64a47530:apps/client/src/pages/landing/_FaqSection.tsx:generic-api-key:13
+8c4b359fa43ef2203eeb5fba387cc07b64a47530:apps/client/src/pages/landing/_FaqSection.tsx:generic-api-key:14
+8c4b359fa43ef2203eeb5fba387cc07b64a47530:apps/client/src/pages/landing/_FaqSection.tsx:generic-api-key:15
+8c4b359fa43ef2203eeb5fba387cc07b64a47530:apps/client/src/pages/landing/_FaqSection.tsx:generic-api-key:16
+8c4b359fa43ef2203eeb5fba387cc07b64a47530:apps/client/src/pages/landing/_FaqSection.tsx:generic-api-key:17
+8c4b359fa43ef2203eeb5fba387cc07b64a47530:apps/client/src/pages/landing/_TestimonialsSection.tsx:generic-api-key:12
+8c4b359fa43ef2203eeb5fba387cc07b64a47530:apps/client/src/pages/landing/_TestimonialsSection.tsx:generic-api-key:14
+8c4b359fa43ef2203eeb5fba387cc07b64a47530:apps/client/src/pages/landing/_TestimonialsSection.tsx:generic-api-key:19
+8c4b359fa43ef2203eeb5fba387cc07b64a47530:apps/client/src/pages/landing/_TestimonialsSection.tsx:generic-api-key:21
+8c4b359fa43ef2203eeb5fba387cc07b64a47530:apps/client/src/pages/landing/_TestimonialsSection.tsx:generic-api-key:26
+8c4b359fa43ef2203eeb5fba387cc07b64a47530:apps/client/src/pages/landing/_TestimonialsSection.tsx:generic-api-key:28
+c7c59eb43c1040bdf53a19970b7ae73354417ddd:.devcontainer/devcontainer.json:generic-api-key:16
