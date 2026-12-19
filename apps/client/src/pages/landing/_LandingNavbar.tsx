@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useIntl } from "react-intl";
-import { Button, Disclosure, Drawer, Popover } from "@heroui/react";
+import {
+  Button,
+  Disclosure,
+  Drawer,
+  ListBox,
+  Popover,
+  Select,
+} from "@heroui/react";
 import { HamburgerIcon, ChevronDownIcon } from "./_LandingIcons";
 import appLogoUrl from "../../assets/logo.svg?url";
 import { navRegistry, type NavGroup } from "../marketing/navRegistry";
 import { useLocale } from "../../lib/useLocale";
-import { localeSymbols, supportedLocales } from "../../lib/i18n";
+import { isLocale, localeSymbols, supportedLocales } from "../../lib/i18n";
 import {
   trackNavItemClick,
   trackNavMenuOpen,
@@ -44,27 +51,31 @@ function LocaleSwitch({ touch = false }: { touch?: boolean }) {
   const { locale, setLocale } = useLocale();
 
   return (
-    <div
-      role="group"
+    <Select
+      selectedKey={locale}
+      onSelectionChange={(key) => {
+        if (isLocale(key)) setLocale(key);
+      }}
       aria-label={intl.formatMessage({ id: "landing.nav.utility.locale" })}
-      className="flex items-center gap-0.5"
+      className="w-auto"
     >
-      {supportedLocales.map((item) => (
-        <button
-          key={item}
-          type="button"
-          aria-pressed={locale === item}
-          onClick={() => setLocale(item)}
-          className={`flex ${touch ? "h-11 min-w-11" : "h-6 min-w-6"} items-center justify-center rounded px-1.5 text-[11px] font-semibold transition-colors ${
-            locale === item
-              ? "bg-default text-foreground"
-              : "text-muted hover:text-accent"
-          } ${focusRing}`}
-        >
-          {localeSymbols[item]}
-        </button>
-      ))}
-    </div>
+      <Select.Trigger
+        className={`${focusRing} min-w-0 gap-1 border-0 bg-transparent py-2 pe-4 ps-0 text-sm font-medium text-muted shadow-none transition-colors hover:bg-transparent hover:text-accent ${touch ? "min-h-11 min-w-11" : ""}`}
+      >
+        <Select.Value>{localeSymbols[locale]}</Select.Value>
+        <Select.Indicator className="end-0 size-3.5 text-current" />
+      </Select.Trigger>
+      <Select.Popover>
+        <ListBox>
+          {supportedLocales.map((item) => (
+            <ListBox.Item key={item} id={item} textValue={localeSymbols[item]}>
+              <span className="font-semibold">{localeSymbols[item]}</span>
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          ))}
+        </ListBox>
+      </Select.Popover>
+    </Select>
   );
 }
 
@@ -141,7 +152,7 @@ function DesktopGroup({
           })
         }
         aria-current={pathname === group.href ? "page" : undefined}
-        className={`${focusRing} px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+        className={`${focusRing} px-2 py-2 text-sm font-medium whitespace-nowrap transition-colors xl:px-2.5 ${
           active ? "text-accent" : "text-muted hover:text-accent"
         }`}
       >
@@ -168,7 +179,7 @@ function DesktopGroup({
             aria-label={label}
             aria-expanded={isOpen}
             aria-controls={panelId}
-            className={`flex size-6 items-center justify-center rounded text-muted transition-colors hover:text-accent ${focusRing}`}
+            className={`flex size-5 items-center justify-center rounded text-muted transition-colors hover:text-accent xl:size-6 ${focusRing}`}
           >
             <ChevronDownIcon
               aria-hidden="true"
@@ -394,32 +405,7 @@ function LandingNavbar({ announcement }: LandingNavbarProps) {
             : "border-border/80 bg-surface/90 backdrop-blur-md"
         }`}
       >
-        {/* Utility row — quiet text, collapses on scroll (sticky-compact). */}
-        <div
-          inert={scrolled ? true : undefined}
-          className={`hidden overflow-hidden transition-[max-height,opacity] duration-300 lg:block ${
-            scrolled ? "max-h-0 opacity-0" : "max-h-9 opacity-100"
-          }`}
-        >
-          <div className="mx-auto flex max-w-7xl items-center justify-end gap-5 px-6 py-1.5 text-xs lg:px-10">
-            <Link
-              to={navRegistry.utility.contact.href}
-              onClick={() =>
-                trackNavItemClick({
-                  destinationId: navRegistry.utility.contact.href,
-                  navLocation: "utility_row",
-                  navLevel: 1,
-                })
-              }
-              className={`${focusRing} text-muted transition-colors hover:text-accent`}
-            >
-              {label(navRegistry.utility.contact.labelKey)}
-            </Link>
-            <LocaleSwitch />
-          </div>
-        </div>
-
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:px-10">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:gap-3 lg:px-10 xl:gap-4">
           <Link
             to="/"
             aria-label={brand}
@@ -440,7 +426,7 @@ function LandingNavbar({ announcement }: LandingNavbarProps) {
 
           {/* Desktop groups */}
           <nav aria-label={brand} className="hidden lg:block">
-            <ul className="flex items-center gap-0.5">
+            <ul className="flex items-center xl:gap-0.5">
               {navRegistry.groups.map((group) => (
                 <DesktopGroup
                   key={group.href}
@@ -459,11 +445,26 @@ function LandingNavbar({ announcement }: LandingNavbarProps) {
                   }
                 />
               ))}
+              <li className="flex items-center">
+                <Link
+                  to={navRegistry.utility.contact.href}
+                  onClick={() =>
+                    trackNavItemClick({
+                      destinationId: navRegistry.utility.contact.href,
+                      navLocation: "header_desktop",
+                      navLevel: 1,
+                    })
+                  }
+                  className={`${focusRing} px-2 py-2 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-accent xl:px-2.5`}
+                >
+                  {label(navRegistry.utility.contact.labelKey)}
+                </Link>
+              </li>
             </ul>
           </nav>
 
           {/* Desktop actions: one solid primary + quiet login. */}
-          <div className="hidden items-center gap-4 lg:flex">
+          <div className="hidden items-center gap-3 lg:flex xl:gap-4">
             <Link
               to={navRegistry.actions.login.href}
               onClick={() =>
@@ -477,6 +478,7 @@ function LandingNavbar({ announcement }: LandingNavbarProps) {
             >
               {label(navRegistry.actions.login.labelKey)}
             </Link>
+            <LocaleSwitch />
             <Button
               variant="primary"
               size="sm"
