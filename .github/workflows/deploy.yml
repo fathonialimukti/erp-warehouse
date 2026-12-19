@@ -48,7 +48,7 @@ jobs:
           target: client
           push: true
           build-args: |
-            VITE_TRPC_URL=${{ vars.VITE_TRPC_URL }}
+            VITE_TRPC_URL=${{ vars.VITE_TRPC_URL || 'https://erp-warehouse-api.aetherglo.com' }}
           tags: ${{ env.REGISTRY }}/${{ env.OWNER }}/erp-warehouse-client:${{ github.sha }}
 
   deploy:
