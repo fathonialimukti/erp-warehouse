@@ -10,7 +10,8 @@ FROM deps AS client-build
 ARG VITE_TRPC_URL
 ENV VITE_TRPC_URL=$VITE_TRPC_URL
 WORKDIR /app/apps/client
-RUN bun run build
+# Typechecking runs in the repo CI job; the image build only transpiles.
+RUN bunx vite build
 
 FROM nginx:alpine AS client
 COPY --from=client-build /app/apps/client/dist /usr/share/nginx/html
