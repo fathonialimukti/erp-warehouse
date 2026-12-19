@@ -14,20 +14,20 @@ test.describe("auth", () => {
   // with the suite-wide authenticated storage state.
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("landing page renders with Try the Demo button", async ({ page }) => {
+  test("landing page renders with hero heading", async ({ page }) => {
     await page.goto("/");
     // The landing route is lazy; a loaded dev server needs more than 10 s to
     // fetch its chunk graph when the whole suite is running.
     await expect(
-      page.getByRole("button", { name: /try the demo/i }).first(),
+      page.getByRole("heading", { name: /warehouse management/i }).first(),
     ).toBeVisible({ timeout: 30000 });
   });
 
   test("navigates to login and fills fields", async ({ page }) => {
     await page.goto("/");
-    const tryDemo = page.getByRole("button", { name: /try the demo/i }).first();
-    await expect(tryDemo).toBeVisible({ timeout: 30000 });
-    await tryDemo.click({ timeout: 45000 });
+    const loginLink = page.getByRole("link", { name: /^login$/i }).first();
+    await expect(loginLink).toBeVisible({ timeout: 30000 });
+    await loginLink.click({ timeout: 45000 });
     await expect(page).toHaveURL(/\/login/);
     await openCredentialsForm(page);
     await expect(page.locator('input[type="email"]')).toBeAttached();

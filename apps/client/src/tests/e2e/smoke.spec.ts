@@ -228,8 +228,11 @@ test.describe("smoke — auth", () => {
   test("landing page renders", async ({ page }) => {
     await page.goto("/");
     await expect(
-      page.getByRole("button", { name: /try the demo/i }).first(),
+      page.getByRole("heading", { name: /warehouse management/i }).first(),
     ).toBeVisible({ timeout: 10000 });
+    await expect(
+      page.getByRole("link", { name: /book a demo/i }).first(),
+    ).toBeVisible();
   });
 
   test("invalid login shows error", async ({ page }) => {
